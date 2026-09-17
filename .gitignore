@@ -1,0 +1,21 @@
+# Local planning and private material
+.private/
+
+# Local agent/client state
+.claude/settings.local.json
+.copilot/
+.codex/
+.agents/
+
+# Python local state
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# OS/editor files
+.DS_Store
+.idea/
+.vscode/
+
+.private/
