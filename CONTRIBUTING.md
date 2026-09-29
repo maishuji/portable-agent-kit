@@ -18,6 +18,20 @@ Create `agents/<agent-name>/agent.md` as a neutral Markdown profile. Define the 
 
 Add representative tasks and a rubric under `evals/agents/`.
 
+## Shared terminology and policy
+
+Use the shared files consistently:
+
+- `shared/principles.md` is for high-level values and decision principles.
+- `shared/policy.md` is for mandatory behavior rules that apply across agents
+  and skills.
+- `shared/tool-boundaries.md` is for abstract capabilities and permission
+  boundaries.
+
+Agents must follow `shared/policy.md`. In particular, agents must obtain
+explicit confirmation immediately before performing an external write such as
+`git push`, publishing a change, or sending a message.
+
 ## Checks
 
 Run the following before opening a pull request:

@@ -5,7 +5,7 @@ This directory is the canonical source for neutral agent profiles.
 Each agent should have this shape:
 
 ```text
-agents/<agent-name>/
+agents/<agent-name>
 ├── agent.md
 ├── examples/      # optional
 └── README.md      # optional longer notes
