@@ -26,6 +26,54 @@ kos-ports, dcload host tools, remote debugging, and Dreamcast hardware.
 - **Source:** [`agents/dreamcast-kos-engineer/`](../agents/dreamcast-kos-engineer/)
 - **Evaluation:** cross-workflow, version-drift, safety, and hardware-verification tasks.
 
+## Everyday software engineering skills
+
+### `git-workflow`
+
+Plans and creates small, focused Conventional Commits with meaningful message
+bodies, verified repository-local author and committer identity, and no
+co-author or assistant attribution.
+
+- **Use when:** implementing incremental work, organizing a diff, or preparing and creating commits.
+- **Do not use when:** publishing releases or rewriting history; loading the skill does not authorize commits or pushes.
+- **Required capabilities:** `read-only`, bounded `code-execution`, and authorized `file-editing` for implementation, staging, or local commits. External writes require separate confirmation.
+- **Source:** [`skills/git-workflow/`](../skills/git-workflow/)
+- **Evaluation:** positive, negative, and edge-case scenarios with an eight-item rubric in [`evals/skills/git-workflow/`](../evals/skills/git-workflow/). Behavioral scenarios are not run by the structural validator.
+
+### `documentation`
+
+Writes readable English documentation with a Getting Started-first README,
+required standard sections, structured advanced docs, and validated Mermaid
+sequence and C4-style architecture diagrams.
+
+- **Use when:** creating or updating READMEs, guides, architecture explanations, or documentation navigation.
+- **Do not use when:** changing application behavior or publishing documentation without separate authorization.
+- **Required capabilities:** `read-only`, bounded `code-execution` for checks, and authorized `file-editing` for documentation changes.
+- **Source:** [`skills/documentation/`](../skills/documentation/)
+- **Evaluation:** positive, negative, and edge-case scenarios with an eight-item rubric in [`evals/skills/documentation/`](../evals/skills/documentation/). Mermaid rendering and behavioral evaluations are separate from the structural validator.
+
+### `rust-tdd`
+
+Guides Rust features and fixes through an evidence-backed red → green →
+refactor cycle, with isolated tests and honest baseline/validation results.
+
+- **Use when:** specifying, implementing, or reviewing behavior changes and regression coverage in a Rust project.
+- **Do not use when:** substituting unit tests for physical hardware or desktop acceptance, or making unrelated fixes just to obtain green tests.
+- **Required capabilities:** `read-only` and bounded `code-execution`; authorized `file-editing` for tests and implementation. No hardware or external writes by default.
+- **Source:** [`skills/rust-tdd/`](../skills/rust-tdd/)
+- **Evaluation:** positive, negative, and edge-case scenarios with an eight-item rubric in [`evals/skills/rust-tdd/`](../evals/skills/rust-tdd/).
+
+### `asus-keyboard-backlight-discovery`
+
+Safely inventories exact ASUS ROG Zephyrus Duo keyboard-backlight capabilities
+using read-only LED, driver, kernel, Debian, and daemon evidence.
+
+- **Use when:** investigating a specific laptop before selecting a keyboard-brightness backend or claiming compatibility.
+- **Do not use when:** changing brightness, effects, displays, system policy, or packages; read-only discovery is not a hardware write test.
+- **Required capabilities:** `read-only`, bounded non-mutating `code-execution` on an authorized target, and `web-research` when permitted; authorized `file-editing` only to record findings.
+- **Source:** [`skills/asus-keyboard-backlight-discovery/`](../skills/asus-keyboard-backlight-discovery/)
+- **Evaluation:** positive, negative, and edge-case scenarios with an eight-item rubric in [`evals/skills/asus-keyboard-backlight-discovery/`](../evals/skills/asus-keyboard-backlight-discovery/). Hardware support is not established by structural validation.
+
 ## Dreamcast/KOS skills
 
 - [`kos-build-environment/`](../skills/kos-build-environment/) — KOS toolchains, `environ.sh`, Makefiles, and build failures. Evaluation: [`evals/skills/kos-build-environment/`](../evals/skills/kos-build-environment/).
