@@ -13,6 +13,17 @@ without weakening behavior, policy, permissions, or evaluations.
 - **Source:** [`agents/agent-skill-architect/`](../agents/agent-skill-architect/)
 - **Evaluation:** representative positive, negative, and edge-case tasks with a 14-point rubric.
 
+### `rust-validation-engineer`
+
+Independently reviews Rust plans, code, and tests with severity-ranked findings, repository evidence, and explicit limits on validation claims.
+
+- **Use when:** reviewing Rust implementation plans or patches, designing regression coverage, or checking evidence for release gates.
+- **Do not use when:** replacing domain-specific hardware/security review, claiming physical acceptance from tests, or modifying files without authorization.
+- **Required capabilities:** `read-only` and bounded `code-execution`; authorized `file-editing` only for test/implementation work. No privileged or external writes by default.
+- **Source:** [`agents/rust-validation-engineer/`](../agents/rust-validation-engineer/)
+- **Evaluation:** positive, negative, and edge-case tasks with a 14-point rubric in [`evals/agents/rust-validation-engineer/`](../evals/agents/rust-validation-engineer/).
+- **Zed:** [generate and install a project-local skill](../adapters/zed/README.md) to invoke the role; this does not register a separate native agent.
+
 ## Dreamcast/KOS agent
 
 ### `dreamcast-kos-engineer`

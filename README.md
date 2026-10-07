@@ -75,7 +75,7 @@ The repository validator is a fast structural integrity gate. It does not run ag
 - [`skills/`](skills/) contains the canonical `SKILL.md` workflows.
 - [`agents/`](agents/) contains neutral Markdown agent profiles.
 - [`shared/`](shared/) contains principles, mandatory policies, boundaries, and references shared by both.
-- [`adapters/`](adapters/) contains optional Codex, Copilot, and Claude projections.
+- [`adapters/`](adapters/) contains optional provider-specific integration guidance, including [Zed](adapters/zed/README.md).
 - [`evals/`](evals/) contains prompts, tasks, and rubrics for behavior checks.
 - [`docs/catalog.md`](docs/catalog.md) indexes the collection.
 
@@ -83,7 +83,7 @@ The canonical content is provider-neutral. Client-specific discovery files shoul
 
 ## Status
 
-This repository is an initial scaffold. Add a skill or agent only after defining its purpose, boundaries, examples, and evaluation criteria.
+The collection includes reusable skills and the `rust-validation-engineer` profile. Add an asset only after defining its purpose, boundaries, examples, and evaluation criteria. Canonical profiles are not automatically registered as named agents; see the relevant provider adapter.
 
 ## Shared guidance
 
