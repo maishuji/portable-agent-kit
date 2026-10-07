@@ -1,6 +1,6 @@
 ---
 name: git-workflow
-description: Plan and create small, focused Git commits using Conventional Commits, meaningful message bodies, repository-local identity, and no co-author or assistant attribution. Use when implementing work in incremental steps, organizing a diff, or preparing commits.
+description: Plan and create small, focused Git commits using Conventional Commits, meaningful message bodies, repository-local identity, and no co-author or assistant attribution. Never commit directly on protected main or dev branches. Use when implementing work in incremental steps, organizing a diff, or preparing commits.
 ---
 
 # Git workflow
@@ -22,6 +22,7 @@ Trigger examples:
 - Automatically committing whenever files change.
 - Combining unrelated cleanup with the requested task.
 - Managing releases, rewriting history, or publishing changes by default.
+- Committing directly to the protected `main` or `dev` branches, even when asked.
 - Changing the user's identity, Git configuration, hooks, or signing policy.
 
 ## Inputs and outputs
@@ -41,6 +42,18 @@ when commits were actually created; otherwise provide proposed messages.
   commit. Create commits only when explicitly requested. Permission for a
   defined local commit sequence covers its steps without repeated approval,
   unless scope or risk changes.
+- **Never create a commit on `main` or `dev`. These branches are protected by
+  this skill, regardless of user authorization or repository settings.** If
+  asked to commit while on one of them, stop before staging. Propose a
+  descriptive, unused feature-branch name and show its base, scope, and the
+  `git switch -c <branch-name>` action. Ask for explicit approval to create and
+  switch to that branch. Only after approval, recheck the worktree and branch,
+  create the branch, verify it is checked out, and continue this workflow. Never
+  stage or commit on the protected branch. Approval to create/switch branches
+  authorizes only that operation; it does not authorize a commit unless the
+  user's original request explicitly authorized the commit sequence. If the
+  proposed branch already exists or changes cannot safely be carried over, stop
+  and ask; do not reset, stash, overwrite, or switch to another branch silently.
 - Do not create or switch branches, stash changes, amend, reset, rebase, or delete
   work without explicit authorization. Never discard work to make a diff clean.
 - Follow repository instructions and applicable shared policy. Remote actions
@@ -53,13 +66,16 @@ when commits were actually created; otherwise provide proposed messages.
 
 Set the working directory explicitly for every command. In a multi-folder
 workspace, treat each Git repository independently; never stage or commit in a
-neighboring repository by accident.
+neighboring repository by accident. Check the current branch before staging or
+committing and refuse commits on the exact branch names `main` and `dev`, even
+if the user asks for a direct commit.
 
 Read repository instructions and inspect:
 
 ```sh
 git --no-pager rev-parse --show-toplevel
 git --no-pager branch --show-current
+git symbolic-ref --quiet --short HEAD
 git --no-pager --no-optional-locks status --short
 git --no-pager diff
 git --no-pager diff --cached
@@ -69,7 +85,17 @@ git --no-pager log -n 5 --oneline
 Inspect relevant untracked files separately; `git diff` does not include them.
 Record pre-existing changes and distinguish them from this task's changes.
 If the branch is detached, or ownership of existing changes is unclear, resolve
-that ambiguity before committing. Do not silently include someone else's work.
+that ambiguity before committing. If the branch name is exactly `main` or `dev`,
+stop before staging. Propose a descriptive, unused feature branch based on the
+current branch and show its name, scope, and `git switch -c <branch-name>`
+command. Ask the user for explicit approval before creating or switching to it.
+Once approved, verify the current branch and worktree again, run the approved
+branch command, confirm the new branch is checked out, then continue with identity
+checks and the ordinary workflow. Preserve all existing changes; if branch
+creation/switching is not safe or the name already exists, stop and ask. Approval
+to create a branch alone is not commit permission: proceed to commit only if the
+user's original request authorized it. Recheck the branch before every commit.
+Do not silently include someone else's work.
 
 ### 2. Verify repository-local identity before committing
 
@@ -134,6 +160,10 @@ claim a check passed unless it actually ran and passed.
 
 Stage explicit paths; use hunk-level staging when one file contains multiple
 concerns. Do not use `git add .`, `git add -A`, or `git commit -a` by default.
+Never stage or commit on `main` or `dev`. If currently on either branch, return
+to the protected-branch handoff in step 1 and obtain approval to create and
+switch to a feature branch before staging. Check the current branch before
+staging and again immediately before each commit.
 Use non-interactive patch tools when interactive staging is unavailable.
 
 If unrelated changes were already staged, do not commit or unstage them behind
@@ -200,11 +230,39 @@ A trivial documentation edit can use just:
 docs(readme): correct the installation path
 ```
 
+#### Review the complete message before committing
+
+Before invoking `git commit`, render and review the **exact assembled message**
+that Git will store: header, blank line, body paragraphs, and any footers. Check
+its Conventional Commit header, subject length/imperative wording, clear purpose,
+factual validation results, and absence of forbidden attribution. Do not rely on
+the command's source string as a preview; inspect the assembled text itself.
+
+When using multiple `-m` arguments, each argument becomes a paragraph separated
+by a blank line. Do not include literal backslash-n sequences such as `\n` or
+`\n\n` inside an argument expecting the shell or Git to expand them. For example,
+use separate `-m` options:
+
+```sh
+GIT_EDITOR=true git commit -m "fix(cli): reject empty output paths" -m "Reject the empty path before file creation." -m "Validation: targeted CLI regression tests passed."
+```
+
+Verify the composed preview before running the command. Afterward, compare the
+stored message with that preview; post-commit verification supplements, but never
+replaces, pre-commit review. If the stored text differs, stop and report the
+problem. Do not amend or rewrite history without separate explicit authorization.
+
 ### 7. Commit, verify, and repeat
 
-Recheck effective identity immediately before committing. Use a non-interactive
-commit command with the reviewed message supplied explicitly. For example,
-for a trivial edit:
+Recheck both the current branch and effective identity immediately before each
+commit. If the current branch is `main` or `dev`, stop without committing and use
+the step 1 protected-branch handoff. After explicit branch-switch approval,
+verify the new feature branch before continuing. A prior explicit request to
+commit the defined sequence remains valid after the approved branch switch; an
+approval to switch branches alone does not authorize a commit. On an allowed
+branch, commit only after reviewing the exact assembled message as required in
+step 6. Use a non-interactive command with the reviewed message supplied
+explicitly. For example, for a trivial edit:
 
 ```sh
 GIT_EDITOR=true git commit -m "docs(readme): correct the installation path"
