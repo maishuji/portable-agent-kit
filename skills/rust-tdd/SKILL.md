@@ -1,6 +1,6 @@
 ---
 name: rust-tdd
-description: Use test-driven development for Rust behavior changes: establish a runnable baseline, write a meaningful failing test, implement the smallest passing change, refactor, and report exact validation. Use for features, bug fixes, and regression coverage in Rust projects.
+description: "Use test-driven development for Rust behavior changes: establish a runnable baseline, write a meaningful failing test, implement the smallest passing change, refactor, and report exact validation. Use for features, bug fixes, and regression coverage in Rust projects."
 ---
 
 # Rust test-driven development

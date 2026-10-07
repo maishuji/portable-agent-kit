@@ -27,7 +27,14 @@ def frontmatter(path: Path) -> dict[str, str]:
         if ":" not in line:
             continue
         key, value = line.split(":", 1)
-        values[key.strip()] = value.strip().strip('"\'')
+        key = key.strip()
+        value = value.strip()
+        if not value.startswith(('"', "'")) and re.search(r":(?:\s|$)", value):
+            raise ValueError(
+                f"invalid unquoted YAML scalar for frontmatter field {key!r}; "
+                "quote values containing a colon followed by whitespace"
+            )
+        values[key] = value.strip('"\'')
     return values
 
 
