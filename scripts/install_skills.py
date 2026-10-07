@@ -47,9 +47,15 @@ def read_skill_metadata(skill_dir: Path) -> dict[str, str]:
             continue
         key, value = line.split(":", 1)
         key = key.strip()
+        value = value.strip()
+        if not value.startswith(("\"", "'")) and re.search(r":(?:\s|$)", value):
+            raise InstallError(
+                f"{entry}: invalid unquoted YAML scalar for frontmatter field {key!r}; "
+                "quote values containing a colon followed by whitespace"
+            )
         if key in metadata:
             raise InstallError(f"{entry}: duplicate frontmatter field {key!r}")
-        metadata[key] = value.strip().strip("\"'")
+        metadata[key] = value.strip("\"'")
 
     for required in ("name", "description"):
         if not metadata.get(required):

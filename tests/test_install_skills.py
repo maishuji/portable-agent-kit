@@ -19,6 +19,14 @@ installer = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(installer)
 
 
+VALIDATOR_SPEC = importlib.util.spec_from_file_location(
+    "validate_repository", ROOT / "scripts" / "validate_repository.py"
+)
+assert VALIDATOR_SPEC is not None and VALIDATOR_SPEC.loader is not None
+validator = importlib.util.module_from_spec(VALIDATOR_SPEC)
+VALIDATOR_SPEC.loader.exec_module(validator)
+
+
 def make_skill(root: Path, name: str = "sample-skill") -> Path:
     skill = root / name
     skill.mkdir(parents=True)
@@ -156,6 +164,28 @@ class InstallerTests(unittest.TestCase):
     def test_unknown_skill_does_not_create_destination(self) -> None:
         with self.assertRaisesRegex(installer.InstallError, "Unknown skill"):
             installer.install_skills(self.source, self.destination, ["missing"])
+        self.assertFalse(self.destination.exists())
+
+    def test_validator_rejects_unquoted_colon_followed_by_space(self) -> None:
+        metadata_file = self.root / "malformed.md"
+        metadata_file.write_text(
+            "---\nname: sample-skill\ndescription: changes: establish a baseline\n---\n",
+            encoding="utf-8",
+        )
+
+        with self.assertRaisesRegex(ValueError, "invalid unquoted YAML scalar"):
+            validator.frontmatter(metadata_file)
+
+    def test_installer_rejects_unquoted_colon_followed_by_space(self) -> None:
+        (self.skill / "SKILL.md").write_text(
+            "---\nname: sample-skill\ndescription: changes: establish a baseline\n---\n",
+            encoding="utf-8",
+        )
+
+        with self.assertRaisesRegex(
+            installer.InstallError, "invalid unquoted YAML scalar"
+        ):
+            installer.install_skills(self.source, self.destination, ["sample-skill"])
         self.assertFalse(self.destination.exists())
 
     def test_mismatched_frontmatter_name_is_rejected(self) -> None:
