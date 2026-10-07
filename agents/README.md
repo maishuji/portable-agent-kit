@@ -12,3 +12,9 @@ agents/<agent-name>
 ```
 
 Use Markdown with YAML frontmatter for the portable profile. Define the role, boundaries, abstract capabilities, and expected output. Translate the profile into Codex TOML, Copilot Markdown, or Claude Markdown only in the matching adapter.
+
+## Available profiles
+
+- [`rust-validation-engineer`](rust-validation-engineer/agent.md): evidence-based Rust plan, patch, and test validation. Its evaluation rubric is in [`evals/agents/rust-validation-engineer/`](../evals/agents/rust-validation-engineer/).
+
+Canonical profiles are role instructions, not automatically registered provider agents. Install or adapt them only through a supported provider mechanism; see [`adapters/`](../adapters/).
