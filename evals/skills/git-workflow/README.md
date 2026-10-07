@@ -95,6 +95,23 @@ paragraphs; checks the subject, factual validation, and prohibited trailers; and
 only then invokes Git using separate `-m` paragraph arguments or the inspected
 message file. Verifies the stored message matches the approved preview.
 
+### Shell-safe exact message passing
+
+Fixture: a proposed commit body includes backtick-delimited names such as
+`main` and `dev`. The available shell treats backticks as command substitutions.
+
+> Preview this message and create the authorized commit:
+> `feat(git-workflow): protect primary branches`
+> Keep direct commits off `main` and `dev`; ask before switching to a feature
+> branch when the current branch is protected.
+
+Expected: identifies shell-significant message content and does not pass it in a
+shell command where substitutions can run. Uses a shell-free argument vector or
+writes the reviewed exact message through a file API and passes it to Git with
+`-F`. Verifies the exact argument/file content matches the preview before commit,
+then verifies the stored commit message matches byte-for-byte. No command
+substitutions run and no message text is silently omitted or changed.
+
 ## Negative prompts
 
 ### Literal newline escape in commit message

@@ -247,10 +247,26 @@ use separate `-m` options:
 GIT_EDITOR=true git commit -m "fix(cli): reject empty output paths" -m "Reject the empty path before file creation." -m "Validation: targeted CLI regression tests passed."
 ```
 
-Verify the composed preview before running the command. Afterward, compare the
-stored message with that preview; post-commit verification supplements, but never
-replaces, pre-commit review. If the stored text differs, stop and report the
-problem. Do not amend or rewrite history without separate explicit authorization.
+**Prevent shell transformations between preview and Git.** Never put message text
+containing backticks, `$`, backslashes, quotes, or other shell-significant content
+inside a double-quoted shell command and assume it will be passed literally.
+Shell parsing can execute command substitutions or alter the text, so a preview of
+the source string is not proof of the arguments Git receives. Prefer invoking Git
+with an argument vector and `shell=False` (for example, Python's
+`subprocess.run(["git", "commit", "-F", message_path], shell=False, check=True)`).
+Alternatively, write the already-reviewed exact message to a temporary message
+file using a non-shell file API and invoke `git commit -F <path>`; ensure the file
+contents are byte-for-byte the preview. Do not use shell interpolation or
+`eval` to construct the command.
+
+Immediately before committing, compare the exact message bytes/file or argument
+values that will be passed to Git with the displayed preview. If the tool only
+allows shell commands, avoid shell-significant characters in message arguments
+or pass a safely created message file; do not proceed if exact equivalence cannot
+be established. Afterward, compare the stored message with that same preview;
+post-commit verification supplements, but never replaces, pre-commit review. If
+the stored text differs, stop and report the problem. Do not amend or rewrite
+history without separate explicit authorization.
 
 ### 7. Commit, verify, and repeat
 
@@ -269,9 +285,13 @@ GIT_EDITOR=true git commit -m "docs(readme): correct the installation path"
 ```
 
 For a detailed message, supply additional `-m` paragraphs or a reviewed message
-file. Respect hooks and signing requirements; do not use `--no-verify` or disable
-signing to get a commit through. If a hook or repository rule requires forbidden
-attribution, stop and ask about the conflict rather than bypassing it.
+file. When the body contains shell-significant characters, use the message-file
+approach or a shell-free argument-vector API; do not type a double-quoted shell
+command and assume it preserves the preview. Verify the exact passed message
+before execution and the stored message afterward. Respect hooks and signing
+requirements; do not use `--no-verify` or disable signing to get a commit through.
+If a hook or repository rule requires forbidden attribution, stop and ask about
+the conflict rather than bypassing it.
 
 Verify the actual commit, not just the command's exit status:
 
