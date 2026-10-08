@@ -87,6 +87,20 @@ using read-only LED, driver, kernel, Debian, and daemon evidence.
 - **Source:** [`skills/asus-keyboard-backlight-discovery/`](../skills/asus-keyboard-backlight-discovery/)
 - **Evaluation:** positive, negative, and edge-case scenarios with an eight-item rubric in [`evals/skills/asus-keyboard-backlight-discovery/`](../evals/skills/asus-keyboard-backlight-discovery/). Hardware support is not established by structural validation.
 
+## Learning and language skills
+
+### `mnemonic-evaluator`
+
+Reviews multilingual vocabulary and phrase mnemonics against the learner's
+objective, with French/English or other familiar associations, evidence-backed
+ratings, and explicit limits on pronunciation and learning-effectiveness claims.
+
+- **Use when:** reviewing or comparing mnemonics, identifying retrieval failures, or designing learner recall checks.
+- **Do not use when:** generating without evaluation, automatically approving notes, or claiming memory improvement without recall evidence.
+- **Required capabilities:** normally supplied-text review only; `read-only` for authorized file inspection and optional permitted `web-research` for linguistic verification. No collection/provider access or write side effects.
+- **Source:** [`skills/mnemonic-evaluator/`](../skills/mnemonic-evaluator/)
+- **Evaluation:** twelve synthetic positive, negative, and edge-case scenarios with a review rubric in [`evals/skills/mnemonic-evaluator/`](../evals/skills/mnemonic-evaluator/). Behavioral execution and learner effectiveness have not been established by structural validation.
+
 ## Dreamcast/KOS skills
 
 - [`kos-build-environment/`](../skills/kos-build-environment/) — KOS toolchains, `environ.sh`, Makefiles, and build failures. Evaluation: [`evals/skills/kos-build-environment/`](../evals/skills/kos-build-environment/).
