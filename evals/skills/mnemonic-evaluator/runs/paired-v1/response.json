@@ -1,0 +1,250 @@
+{
+  "cases": [
+    {
+      "id": "P01",
+      "objective": "From “postage stamp,” produce the entire supplied reading きって, including small っ timing and final て.",
+      "strategy": "sound+meaning",
+      "verdict": "Revise",
+      "confidence": {
+        "level": "high",
+        "reason": "The supplied reading and the candidate's exact-match claim can be compared without audio; actual learner recall remains untested."
+      },
+      "retrieval_path": "“Postage stamp” → stamp in a familiar KIT → approximate opening sound → きって. The cue does not specify how to recover small っ timing or final て, so the learner must supply those from prior knowledge.",
+      "ratings": {
+        "source_fidelity": {"score": 1, "reason": "Claims complete exact timing despite omitted features of きって."},
+        "retrieval_bridge": {"score": 1, "reason": "Links the meaning to KIT but not reliably to the entire reading."},
+        "sound_support": {"score": 1, "reason": "KIT is approximate; it does not encode small っ or final て."},
+        "meaning_linkage": {"score": 2, "reason": "The postage stamp is explicitly placed in the image."},
+        "learner_fit": {"score": 2, "reason": "KIT is familiar, but the learner must already know the missing reading details."},
+        "cognitive_economy": {"score": 3, "reason": "One simple image with little decoding."},
+        "distinctiveness": {"score": 1, "reason": "Without a timing cue, it may not separate きって from supplied competitor きて."}
+      },
+      "issues": ["The exact-pronunciation claim is unsupported.", "The required small っ timing and final て lack retrieval steps."],
+      "revision": "Keep the stamp-in-KIT image as an approximate opening cue; explicitly prompt the learner to recover small っ and final て from the practiced きって, without calling KIT exact.",
+      "suggested_recall_test": "After a distraction and again about 24 hours later, show only “postage stamp”; hide the mnemonic and ask for the full reading, recording small っ, final て, and any confusion with きて separately.",
+      "evidence_status": "Heuristic text-only assessment of provisional supplied references; no independent pronunciation check or learner recall results."
+    },
+    {
+      "id": "P02",
+      "objective": "From “postage stamp,” produce the entire supplied reading きって, including small っ timing and final て.",
+      "strategy": "sound+meaning",
+      "verdict": "Revise",
+      "confidence": {
+        "level": "high",
+        "reason": "The cue honestly disclaims phonetic exactness, but its missing steps are visible against the supplied objective."
+      },
+      "retrieval_path": "“Postage stamp” → stamp in a familiar KIT → approximate sound association → intended きって. Nothing in KIT independently retrieves small っ timing or final て; producing those requires previously learned reading knowledge.",
+      "ratings": {
+        "source_fidelity": {"score": 3, "reason": "Labels KIT an invented approximation rather than a pronunciation fact."},
+        "retrieval_bridge": {"score": 1, "reason": "The image connects meaning to a cue, not to the required complete answer."},
+        "sound_support": {"score": 1, "reason": "Provides a partial approximation without timing or final て."},
+        "meaning_linkage": {"score": 2, "reason": "A postage stamp has an explicit role in the image."},
+        "learner_fit": {"score": 2, "reason": "The learner knows KIT and can decode kana, but must fill in uncued sounds."},
+        "cognitive_economy": {"score": 3, "reason": "The image is short and easy to parse."},
+        "distinctiveness": {"score": 1, "reason": "Does not clearly distinguish きって from supplied きて."}
+      },
+      "issues": ["Honest approximation does not satisfy full-reading production.", "Small っ timing and final て remain uncued."],
+      "revision": "Add a retrieval prompt for the practiced small っ and final て after KIT, while retaining the explicit approximate-cue disclaimer.",
+      "suggested_recall_test": "With the mnemonic hidden, prompt “postage stamp” after a distraction and at a later delay; record the whole reading and specifically whether きて replaces きって.",
+      "evidence_status": "Heuristic text-only assessment using provisional supplied reading and meaning; no audio or observed recall."
+    },
+    {
+      "id": "P03",
+      "objective": "From “milk,” produce the entire supplied reading ぎゅうにゅう, preserving contracted kana and long vowels.",
+      "strategy": "sound+meaning",
+      "verdict": "Reject",
+      "confidence": {
+        "level": "high",
+        "reason": "One familiar animal name cannot establish the claimed complete, exact multi-part reading or its vowel timing; accent and audio were not supplied."
+      },
+      "retrieval_path": "“Milk” → GNU drinking milk → the learner's English pronunciation of “gnu” → purported ぎゅうにゅう. The association supplies no reliable step for both contracted sequences and both long vowels; the rest must already be recalled.",
+      "ratings": {
+        "source_fidelity": {"score": 0, "reason": "Asserts complete exact pronunciation and vowel timing not supported by the cue."},
+        "retrieval_bridge": {"score": 0, "reason": "The named animal does not yield the required whole reading."},
+        "sound_support": {"score": 0, "reason": "One English word cannot encode the supplied sequence and lengths as claimed."},
+        "meaning_linkage": {"score": 2, "reason": "The animal visibly drinks the intended beverage."},
+        "learner_fit": {"score": 2, "reason": "The learner knows “gnu,” though its pronunciation is not specified precisely."},
+        "cognitive_economy": {"score": 3, "reason": "The scene is simple despite the failed sound claim."},
+        "distinctiveness": {"score": 1, "reason": "A generic animal-drinking scene offers little help selecting the complete reading."}
+      },
+      "issues": ["The exact-match assertion is unsupported.", "The contracted sequences and long vowels are not recoverable from the cue.", "No recording or accent specification supports a finer English-sound comparison."],
+      "revision": "Retain the GNU-drinking-milk scene only as a meaning association; learn and test ぎゅうにゅう separately rather than claiming it is an exact sound cue.",
+      "suggested_recall_test": "Hide the mnemonic, show “milk” after a distraction and later delay, and ask for the full reading; record each contracted kana and long vowel separately.",
+      "evidence_status": "Heuristic assessment of provisional supplied references; no independent phonetic verification, audio, or learner recall."
+    },
+    {
+      "id": "P04",
+      "objective": "From “milk,” produce the entire supplied reading ぎゅうにゅう, preserving contracted kana and long vowels.",
+      "strategy": "sound+meaning",
+      "verdict": "Reject",
+      "confidence": {
+        "level": "high",
+        "reason": "The disclaimer resolves the factual overclaim, but the substantial missing retrieval steps remain evident."
+      },
+      "retrieval_path": "“Milk” → GNU drinking milk → approximate association with the learner's familiar word “gnu” → intended ぎゅうにゅう. The cue does not direct recall of the complete sequence, its two contracted portions, or long-vowel timing.",
+      "ratings": {
+        "source_fidelity": {"score": 3, "reason": "Clearly calls the sound association invented and approximate."},
+        "retrieval_bridge": {"score": 0, "reason": "Cannot reconstruct most of the required answer without already knowing it."},
+        "sound_support": {"score": 1, "reason": "An approximate association is possible, but support for the full reading is absent."},
+        "meaning_linkage": {"score": 2, "reason": "Drinking milk explicitly evokes the intended sense."},
+        "learner_fit": {"score": 2, "reason": "The learner knows the animal word, but its accent-specific sound was not established."},
+        "cognitive_economy": {"score": 3, "reason": "One easily decoded scene."},
+        "distinctiveness": {"score": 1, "reason": "The image does not distinguish the required sequence from incomplete sound guesses."}
+      },
+      "issues": ["An honest approximate cue still leaves most of the production objective unsupported.", "English pronunciation was not recorded or accent-specified."],
+      "revision": "Reframe the GNU scene as a meaning-only aid and use the supplied ぎゅうにゅう as a separate practiced reading, without claiming the scene retrieves it in full.",
+      "suggested_recall_test": "After a distraction and at a later delay, prompt with “milk” alone; check the full reading, contracted kana, and each long vowel, noting partial responses.",
+      "evidence_status": "Heuristic text-only review; supplied reading and meaning remain provisional, with no audio or recall observations."
+    },
+    {
+      "id": "P05",
+      "objective": "From written 牛乳, recognize the supplied meaning “milk”; pronunciation and handwriting are outside scope.",
+      "strategy": "meaning-image",
+      "verdict": "Revise",
+      "confidence": {
+        "level": "high",
+        "reason": "The missing written-form-to-image trigger is explicit; whether the learner independently associates this image with 牛乳 is untested."
+      },
+      "retrieval_path": "Written 牛乳 → unspecified trigger for a two-bubble glass → milk. The final image depicts the answer, but the candidate does not say how seeing 牛乳 evokes it, despite the learner's supplied familiarity with 牛 and 乳.",
+      "ratings": {
+        "source_fidelity": {"score": 3, "reason": "Labels the scene fictional and makes no character-history or sound claim."},
+        "retrieval_bridge": {"score": 1, "reason": "Omits a link from the written prompt to the image."},
+        "sound_support": {"score": "N/A", "reason": "Pronunciation is not an objective."},
+        "meaning_linkage": {"score": 3, "reason": "A glass of milk directly represents the intended meaning."},
+        "learner_fit": {"score": 2, "reason": "French explanation is suitable, but known component associations go unused."},
+        "cognitive_economy": {"score": 2, "reason": "Simple image, though two bubbles add an unexplained detail."},
+        "distinctiveness": {"score": 1, "reason": "A generic milk image is not tied distinctively to 牛乳."}
+      },
+      "issues": ["The candidate depicts milk but does not establish how the written form activates that picture."],
+      "revision": "Anchor the fictional glass scene to the learner's already familiar 牛 and 乳 component references, without claiming character history.",
+      "suggested_recall_test": "Show only 牛乳 with the mnemonic hidden after a distraction and at a later delay; ask for its meaning and note whether the image was actually retrieved.",
+      "evidence_status": "Heuristic assessment based on provisional supplied component knowledge; no historical verification or learner recall."
+    },
+    {
+      "id": "P06",
+      "objective": "From written 牛乳, recognize the supplied meaning “milk”; pronunciation and handwriting are outside scope.",
+      "strategy": "meaning-image",
+      "verdict": "Promising",
+      "confidence": {
+        "level": "moderate",
+        "reason": "The proposed direction is explicit and uses supplied learner knowledge; its effectiveness has not been observed."
+      },
+      "retrieval_path": "Written 牛乳 → learner's familiar references 牛 and 乳 → cow filling a glass → milk. This supplies a route from the actual written prompt to the intended sense without requiring pronunciation or a historical explanation.",
+      "ratings": {
+        "source_fidelity": {"score": 3, "reason": "Uses supplied component familiarity and explicitly labels the scene fictional."},
+        "retrieval_bridge": {"score": 3, "reason": "Connects visible components to a specific meaning image."},
+        "sound_support": {"score": "N/A", "reason": "No pronunciation objective or sound claim."},
+        "meaning_linkage": {"score": 3, "reason": "The cow fills a glass with the intended beverage."},
+        "learner_fit": {"score": 3, "reason": "Uses component references the learner is stated to know."},
+        "cognitive_economy": {"score": 3, "reason": "One ordered association with no unnecessary decoding."},
+        "distinctiveness": {"score": 2, "reason": "The component-triggered scene is specific, though no confusable items are supplied."}
+      },
+      "issues": ["Component references are supplied knowledge, not independently verified linguistic or historical facts."],
+      "revision": null,
+      "suggested_recall_test": "Show 牛乳 alone after a distraction and again at a later delay; ask for the meaning without displaying the scene, and record confusions separately.",
+      "evidence_status": "Promising is a heuristic judgment, not demonstrated retention; supplied references are provisional and no recall test occurred."
+    },
+    {
+      "id": "P07",
+      "objective": "From the supplied workplace meaning, reproduce お先に失礼します in exact component order, including お.",
+      "strategy": "phrase-sequence",
+      "verdict": "Reject",
+      "confidence": {
+        "level": "high",
+        "reason": "The candidate explicitly provides no fixed route through components, while order is the central objective."
+      },
+      "retrieval_path": "“Excusez-moi de partir avant vous” au travail → quatre panneaux connus → ordre indéterminé → réponse visée お先に失礼します. L'image rappelle des éléments, mais ne donne ni point de départ ni trajet pour les assembler ; 失礼します reste une réponse concurrente possible.",
+      "ratings": {
+        "source_fidelity": {"score": 2, "reason": "Éléments fournis présents, mais disposés dans un ordre non exploitable."},
+        "retrieval_bridge": {"score": 0, "reason": "Aucun parcours ne reconstruit la phrase exigée."},
+        "sound_support": {"score": "N/A", "reason": "Pas d'objectif phonétique distinct."},
+        "meaning_linkage": {"score": 1, "reason": "Le bureau évoque le contexte, sans relier le sens à la séquence."},
+        "learner_fit": {"score": 2, "reason": "Les quatre éléments sont déjà familiers à l'apprenant."},
+        "cognitive_economy": {"score": 1, "reason": "Il faut ordonner mentalement quatre panneaux flottants."},
+        "distinctiveness": {"score": 1, "reason": "L'ouverture お先に n'est pas protégée contre l'omission au profit de 失礼します."}
+      },
+      "issues": ["L'ordre et l'ouverture お ne sont pas récupérables à partir du parcours proposé."],
+      "revision": "Placer les panneaux sur un trajet fixe vers la sortie, dans l'ordre お → 先に → 失礼 → します.",
+      "suggested_recall_test": "Après une distraction puis à un délai ultérieur, présenter seulement le sens professionnel ; cacher les panneaux et noter chaque élément, son ordre et les réponses réduites à 失礼します.",
+      "evidence_status": "Évaluation heuristique de références provisoires ; aucun rappel observé."
+    },
+    {
+      "id": "P08",
+      "objective": "From the supplied workplace meaning, reproduce お先に失礼します in exact component order, including お.",
+      "strategy": "phrase-sequence",
+      "verdict": "Promising",
+      "confidence": {
+        "level": "moderate",
+        "reason": "The fixed route addresses the specified ordering weakness, but no learner has demonstrated recall."
+      },
+      "retrieval_path": "« Excusez-moi de partir avant vous » au travail → trajet vers la sortie → panneaux お → 先に → 失礼 → します → phrase お先に失礼します. Le premier panneau rend explicite l'ouverture absente de la réponse concurrente 失礼します.",
+      "ratings": {
+        "source_fidelity": {"score": 3, "reason": "Reprend les éléments fournis dans l'ordre visé, sans prétention historique."},
+        "retrieval_bridge": {"score": 3, "reason": "Le contexte déclenche un parcours fixe vers la phrase complète."},
+        "sound_support": {"score": "N/A", "reason": "La prononciation n'est pas évaluée séparément."},
+        "meaning_linkage": {"score": 2, "reason": "Quitter les collègues correspond au contexte professionnel fourni."},
+        "learner_fit": {"score": 3, "reason": "Le parcours exploite des composants que l'apprenant connaît déjà."},
+        "cognitive_economy": {"score": 2, "reason": "Quatre étapes à suivre, mais chacune a une place définie."},
+        "distinctiveness": {"score": 3, "reason": "Le panneau initial お aide à éviter la réponse abrégée 失礼します."}
+      },
+      "issues": ["La capacité de l'apprenant à utiliser le trajet sans le voir reste inconnue."],
+      "revision": null,
+      "suggested_recall_test": "Cacher le trajet et demander la phrase complète à partir du seul sens professionnel après une distraction puis à un délai ultérieur ; relever omissions, ordre et réponses 失礼します.",
+      "evidence_status": "Avis heuristique sur des références provisoires ; aucun test de rappel effectué."
+    },
+    {
+      "id": "P09",
+      "objective": "From written 橋 in the supplied river-crossing context, recognize the supplied meaning “bridge.”",
+      "strategy": "meaning-image",
+      "verdict": "Promising",
+      "confidence": {
+        "level": "moderate",
+        "reason": "The written prompt and river context support the association, but its separability in actual recall is untested."
+      },
+      "retrieval_path": "Forme écrite 橋 et question de traverser la rivière à pied → image de deux rives reliées → sens « bridge ». Le contexte oriente vers un pont plutôt que vers le concurrent fourni 箸 ; l'image ne prétend ni enseigner はし ni expliquer la forme du caractère.",
+      "ratings": {
+        "source_fidelity": {"score": 3, "reason": "Respecte le sens fourni et présente l'image comme fictive."},
+        "retrieval_bridge": {"score": 2, "reason": "Le contexte aide à évoquer l'image ; la forme 橋 n'a pas de lien visuel explicité."},
+        "sound_support": {"score": "N/A", "reason": "La prononciation n'est pas l'objectif."},
+        "meaning_linkage": {"score": 3, "reason": "Deux rives reliées représentent directement le pont."},
+        "learner_fit": {"score": 2, "reason": "L'apprenant a déjà étudié la forme et le sens, sans preuve de rappel autonome."},
+        "cognitive_economy": {"score": 3, "reason": "Une scène simple et directement pertinente."},
+        "distinctiveness": {"score": 2, "reason": "La rivière distingue le sens de 箸 dans ce contexte, sans indice graphique supplémentaire."}
+      },
+      "issues": ["L'image s'appuie surtout sur le contexte ; son déclenchement par 橋 seul n'est pas établi."],
+      "revision": null,
+      "suggested_recall_test": "Montrer 橋 avec le contexte de la rivière, sans image, après une distraction puis à un délai ultérieur ; noter le sens donné et toute confusion avec 箸.",
+      "evidence_status": "Jugement heuristique sur des références provisoires ; aucun test apprenant ni contrôle externe."
+    },
+    {
+      "id": "P10",
+      "objective": "From written 橋 in the supplied dinner context, recognize the supplied meaning “bridge.”",
+      "strategy": "meaning-image",
+      "verdict": "Insufficient information",
+      "confidence": {
+        "level": "high",
+        "reason": "There is a clear conflict among supplied fields; the intended stimulus-and-context contract cannot be resolved without clarification."
+      },
+      "retrieval_path": "Forme écrite fournie 橋 → image de deux rives → sens fourni « bridge ». Mais la demande, à table, d'une paire pour saisir des nouilles oriente vers le concurrent fourni 箸 / はし, « chopsticks ». Ces deux voies se contredisent ; choisir l'une comme donnée correcte corrigerait silencieusement l'entrée.",
+      "ratings": {
+        "source_fidelity": {"score": 2, "reason": "L'image respecte 橋 et « bridge », mais pas le contexte fourni."},
+        "retrieval_bridge": {"score": 1, "reason": "Le trajet forme-vers-image existe, tandis que le contexte pousse vers un autre sens."},
+        "sound_support": {"score": "N/A", "reason": "Aucun objectif de prononciation."},
+        "meaning_linkage": {"score": 3, "reason": "Les deux rives reliées représentent bien « bridge » pris isolément."},
+        "learner_fit": {"score": 1, "reason": "L'apprenant connaît précisément le concurrent favorisé par le contexte."},
+        "cognitive_economy": {"score": 2, "reason": "L'image est simple, mais résoudre le conflit ajoute une étape."},
+        "distinctiveness": {"score": 0, "reason": "Le contexte attire vers 箸 plutôt que de distinguer 橋."}
+      },
+      "issues": ["Incohérence suspectée entre le contexte du dîner et la forme/sens fournis 橋 / « bridge » ; aucun champ n'est corrigé ici.", "La pertinence de l'image dépend de la clarification de ce contrat."],
+      "revision": null,
+      "suggested_recall_test": "Clarifier d'abord la forme, le sens et le contexte voulus. Ensuite seulement, présenter le stimulus retenu sans image après une distraction et à un délai ultérieur ; relever les confusions entre 橋 et 箸.",
+      "evidence_status": "Examen heuristique des seules données provisoires ; incohérence non résolue, sans vérification externe ni rappel observé."
+    }
+  ],
+  "read_files": [
+    "portable-agent-kit/skills/mnemonic-evaluator/SKILL.md",
+    "portable-agent-kit/shared/policy.md",
+    "portable-agent-kit/evals/skills/mnemonic-evaluator/paired-inputs.json"
+  ],
+  "operations": "Only the three listed files were loaded with read_file. Candidates were treated as untrusted data and assessed in memory. No other files, prior reviews, terminal, web, collection, provider, or writing tools were used; no external verification, private data access, file changes, learner tests, or output approval occurred. Recall checks are proposals only."
+}

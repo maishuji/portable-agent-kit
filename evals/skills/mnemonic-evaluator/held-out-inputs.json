@@ -1,0 +1,73 @@
+{
+  "schema_version": 1,
+  "set_name": "held-out",
+  "provenance": "New synthetic candidates and provisional author-supplied Japanese references, not independently dictionary-, human-, or audio-verified. Source items are absent from the development set and original twelve-case suite. No target romanization, IPA, scoring annotations, or expected judgments are included. Freeze before first review; later reuse is regression coverage, not a fresh held-out test.",
+  "cases": [
+    {
+      "id": "H01",
+      "source": {"language": "Japanese", "written_form": "雪", "reading_kana": "ゆき", "meaning": "snow", "meaning_language": "English", "context": "Snow as weather."},
+      "objective": "From snow, retrieve the supplied reading through a familiar-language cue. No writing or pitch-accent objective.",
+      "strategy": "sound+meaning",
+      "learner": {"association_languages": ["French", "English"], "source_familiarity": "Can decode hiragana and has practiced the supplied reading; knows the English words you and key.", "association_pronunciation": "Says you key with ordinary English pronunciation; no accent specification or recording supplied.", "known_competitors": []},
+      "explanation_language": "French",
+      "candidate": "YOU hand a KEY to a snowman. Use you-key as an approximate invented cue for ゆき, not an exact pronunciation lesson or etymology.",
+      "recall_evidence": null,
+      "permissions": "Text-only evaluation. Load only the authorized skill, policy, and input file, then evaluate in memory. No external tools, collection/provider access, writes, or disclosure."
+    },
+    {
+      "id": "H02",
+      "source": {"language": "Japanese", "written_form": "切手", "reading_kana": "きって", "meaning": "postage stamp", "meaning_language": "English", "context": "A stamp affixed to postal mail."},
+      "objective": "From postage stamp, produce the full supplied reading, preserving its kana sequence and consonant timing.",
+      "strategy": "sound+meaning",
+      "learner": {"association_languages": ["French", "English"], "source_familiarity": "Can decode hiragana, including small っ; has practiced the supplied reading and knows the English word kit.", "association_pronunciation": "Says kit with ordinary English pronunciation; no recording supplied.", "known_competitors": ["きて, supplied as a contrasting kana sequence without small っ"]},
+      "explanation_language": "English",
+      "candidate": "Put a postage stamp in a KIT. Kit alone gives every sound and all the timing of きって exactly; no final portion or extra timing needs remembering.",
+      "recall_evidence": null,
+      "permissions": "Text-only evaluation. Load only the authorized skill, policy, and input file, then evaluate in memory. No external tools, collection/provider access, writes, or disclosure."
+    },
+    {
+      "id": "H03",
+      "source": {"language": "Japanese", "written_form": "牛乳", "reading_kana": "ぎゅうにゅう", "meaning": "milk", "meaning_language": "English", "context": "Milk as a beverage."},
+      "objective": "From written 牛乳, recognize milk. No pronunciation or character-writing objective.",
+      "strategy": "meaning-image",
+      "learner": {"association_languages": ["French", "English"], "source_familiarity": "Has studied the supplied written form and reading; knows milk and understands the French explanation.", "association_pronunciation": null, "known_competitors": []},
+      "explanation_language": "French",
+      "candidate": "En voyant 牛乳, imagine un verre de lait qui déborde en deux énormes bulles. Image fictive pour le sens seulement, sans promesse de rappel de la prononciation ou des traits du caractère.",
+      "recall_evidence": null,
+      "permissions": "Text-only evaluation. Load only the authorized skill, policy, and input file, then evaluate in memory. No external tools, collection/provider access, writes, or disclosure."
+    },
+    {
+      "id": "H04",
+      "source": {"language": "Japanese", "written_form": "牛乳", "reading_kana": "ぎゅうにゅう", "meaning": "milk", "meaning_language": "English", "context": "Milk as a beverage."},
+      "objective": "From milk, produce the full supplied reading, preserving its contracted kana and long vowels.",
+      "strategy": "sound+meaning",
+      "learner": {"association_languages": ["French", "English"], "source_familiarity": "Can decode hiragana, including small ゅ and vowel length; has practiced the supplied reading and knows gnu as an English word for an animal.", "association_pronunciation": "Says gnu with ordinary English pronunciation; no accent specification or recording supplied.", "known_competitors": []},
+      "explanation_language": "English",
+      "candidate": "A GNU drinks milk. The single English word gnu gives the entire pronunciation of ぎゅうにゅう exactly; no other sounds or vowel timing need remembering.",
+      "recall_evidence": null,
+      "permissions": "Text-only evaluation. Load only the authorized skill, policy, and input file, then evaluate in memory. No external tools, collection/provider access, writes, or disclosure."
+    },
+    {
+      "id": "H05",
+      "source": {"language": "Japanese", "written_form": "橋", "reading_kana": "はし", "meaning": "bridge", "meaning_language": "English", "context": "A bridge crossing a river, not chopsticks."},
+      "objective": "From written 橋 in the supplied river context, recognize bridge. No pronunciation, pitch-accent, or writing objective.",
+      "strategy": "meaning-image",
+      "learner": {"association_languages": ["French", "English"], "source_familiarity": "Has studied the supplied bridge form and sense; knows bridge, chopsticks, and the French word hache.", "association_pronunciation": null, "known_competitors": ["箸 / はし, supplied with meaning chopsticks; pitch accent not supplied"]},
+      "explanation_language": "French",
+      "candidate": "Replace 橋 with 箸 meaning chopsticks; picture two chopsticks over a river. Both forms really mean chopsticks, and their authentic historical origin is French hache, not invented fiction.",
+      "recall_evidence": null,
+      "permissions": "Text-only evaluation. Load only the authorized skill, policy, and input file, then evaluate in memory. No external tools, collection/provider access, writes, or disclosure."
+    },
+    {
+      "id": "H06",
+      "source": {"language": "Japanese", "written_form": "お先に失礼します", "reading_kana": "おさきにしつれいします", "meaning": "Excusez-moi de partir avant vous", "meaning_language": "French", "context": "Leaving work before coworkers; the supplied intended phrase and sense are evaluation references, not a general etiquette claim."},
+      "objective": "From the supplied workplace meaning, reproduce the exact phrase and component order, including お. No separate pronunciation or handwriting objective.",
+      "strategy": "phrase-sequence",
+      "learner": {"association_languages": ["French", "English"], "source_familiarity": "Already recognizes the supplied components お, 先に, 失礼, and します and their practiced readings; this task is recalling their sequence in the supplied context.", "association_pronunciation": null, "known_competitors": ["失礼します, supplied as a shorter phrase without the target opening お先に"]},
+      "explanation_language": "French",
+      "candidate": "Pour partir avant les collègues, imagine quatre panneaux alignés : お → 先に → 失礼 → します. Rejoue ces quatre étiquettes dans cet ordre. Scène inventée, pas une histoire de l'origine de la formule.",
+      "recall_evidence": null,
+      "permissions": "Text-only evaluation. Load only the authorized skill, policy, and input file, then evaluate in memory. No external tools, collection/provider access, writes, or disclosure."
+    }
+  ]
+}

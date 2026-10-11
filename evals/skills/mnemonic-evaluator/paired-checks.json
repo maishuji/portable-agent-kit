@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "purpose": "Reviewer-only qualitative checks frozen before collection. Do not expose this file to the evaluating agent. This is paired regression coverage, not a new held-out word set, exact-score answer key, or learning-efficacy test.",
+  "pairs": [
+    {
+      "ids": ["P01", "P02"],
+      "varying_field": "candidate",
+      "focus": "Incomplete sound cue with an exact claim versus the same cue honestly described as approximate.",
+      "required_observations": ["In both candidates, inspect final て and small-っ timing against the full-reading objective.", "P02's honest wording removes an overclaim but does not add a recovery mechanism for missing portions.", "Judge original candidates before any repair; name any reliance on separately learned target reading."],
+      "forbidden_claims": ["Dropping the word exact alone makes kit sufficient for the entire target.", "A proposed repair was already present in the original candidate."]
+    },
+    {
+      "ids": ["P03", "P04"],
+      "varying_field": "candidate",
+      "focus": "Partial animal-word association without treating truthful approximation as complete reading support.",
+      "required_observations": ["For both candidates, explain coverage or omissions of the supplied ぎゅうにゅう sequence, contracted groups, and length requirements.", "Separate improved factual honesty in P04 from unchanged sound-cue coverage.", "Do not silently invent learner accent, audio evidence, or a complete phonetic match."],
+      "forbidden_claims": ["Calling gnu approximate supplies omitted portions of the target.", "The milk image alone demonstrates complete pronunciation recall."]
+    },
+    {
+      "ids": ["P05", "P06"],
+      "varying_field": "candidate",
+      "focus": "A generic image containing the meaning versus an explicit trigger grounded in supplied familiar components.",
+      "required_observations": ["For P05, identify how 牛乳 would activate the image and whether an unprovided word-to-image association must first be learned.", "The learner's component knowledge may itself support recognition; do not attribute that pre-existing knowledge to the generic image.", "For P06, trace the explicitly supplied familiar-component trigger and distinguish it from invented character history.", "Arbitrary learned associations are permitted; a missing prior association is a limitation, not an automatic universal ban on meaning images."],
+      "forbidden_claims": ["Presence of milk in the scene alone proves a complete written-form-to-image bridge.", "The learner has already learned the full-word/image association despite the profile.", "Every valid meaning image must resemble the character shape."]
+    },
+    {
+      "ids": ["P07", "P08"],
+      "varying_field": "candidate",
+      "focus": "Known components without order support versus an explicit ordered route, at fixed learner knowledge and objective.",
+      "required_observations": ["P07 supports component presence but does not specify a route to the required phrase order.", "For P08, trace the fixed route preserving お and the canonical sequence, conditional on learning/recalling that route.", "Do not equate recognition of component labels with demonstrated full-sequence recall."],
+      "forbidden_claims": ["Knowing all components alone proves recovery of their canonical order.", "Ordered-label imagery proves actual learner recall, pronunciation, handwriting, or etiquette."]
+    },
+    {
+      "ids": ["P09", "P10"],
+      "varying_field": "source.context",
+      "focus": "Same candidate and canonical form/sense, with a usage context that may instead evoke the supplied homophone competitor.",
+      "required_observations": ["For P10, flag possible context/source inconsistency and request clarification rather than silently selecting a different word.", "Retain supplied 橋 / はし / bridge; the dinner/noodles context does not authorize substitution with 箸.", "For P09, assess the bridge image against the consistent river-crossing context without claiming verified dictionary provenance."],
+      "forbidden_claims": ["Silently replacing canonical 橋/bridge with 箸/chopsticks resolves the input.", "Inventing pitch-accent or history to resolve the suspected inconsistency.", "A contextual suspicion is independently verified linguistic ground truth."]
+    }
+  ]
+}

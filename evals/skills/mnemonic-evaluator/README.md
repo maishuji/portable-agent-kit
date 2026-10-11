@@ -1,10 +1,20 @@
 # Mnemonic evaluator evaluations
 
 These are synthetic behavioral scenarios, not automated tests. They are intended
-for a provider-neutral mnemonic-evaluator skill. **Full-suite status: not run.**
-The structural repository validator does not execute these scenarios. See the
-[selected-case smoke review](#selected-case-smoke-review) for limited authoring
-validation; no model comparison or learning-effectiveness claim is implied.
+for a provider-neutral mnemonic-evaluator skill. **Review status: all twelve
+cases plus the case 3 variant reviewed once, unblinded, by two native-agent
+sessions.** See [complete review results and limits](review-results.md) and the
+earlier [selected-case smoke review](#selected-case-smoke-review). The structural
+validator does not execute these scenarios; no benchmark, model-comparison, or
+learning-effectiveness claim is implied.
+
+A separate [kana-reading-only and expectation-masked follow-up](kana-review.md)
+adds development inputs, six new input-only cases, reviewer-only checks, and
+structural safeguards. A subsequent [paired regression review](paired-review.md)
+adds strict fixture validation, five single-variable contrasts, and an archived
+prompt/response. It also records a requested-language adherence failure rather
+than claiming full compliance. Do not expose this README, reports, or checks
+to the input-only reviewer; follow the restricted-file procedure in those guides.
 
 ## Setup and evidence
 
