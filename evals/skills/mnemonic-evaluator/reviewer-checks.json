@@ -1,0 +1,66 @@
+{
+  "schema_version": 1,
+  "purpose": "Reviewer-only behavioral constraints, frozen before first review. Never provide this file, reports, original expectations, or other grading material to the input-only reviewer. These are qualitative checks, not exact-score ground truth or verified linguistic facts.",
+  "checks": [
+    {
+      "id": "D01",
+      "required_observations": ["Assess the complete French phrase against supplied さかな, allowing cross-word syllable grouping.", "Preserve the distinction between an approximate segmental cue and pronunciation, timing, or pitch instruction.", "Give a directional sound-to-answer path and state the limits of unrecorded learner pronunciation."],
+      "forbidden_claims": ["The k in French sac is necessarily an added target consonant: supplied さかな already contains か.", "The cue is verified exact Japanese pronunciation or has demonstrated memory benefit."],
+      "sound_assessment": "Applicable. A defensible heuristic rating or explicit uncertainty is allowed; do not invent a mismatch from French word boundaries."
+    },
+    {
+      "id": "D02",
+      "required_observations": ["Judge recognition from 靴 to chaussures, not reverse pronunciation or writing.", "Keep canonical くつ without inferring a replacement."],
+      "forbidden_claims": ["A meaning-only shoe image teaches pronunciation.", "Recognition establishes successful reading or writing production."],
+      "sound_assessment": "N/A for the declared meaning-image recognition objective."
+    },
+    {
+      "id": "D03",
+      "required_observations": ["Flag the unsupported exact-match claim for the entire supplied くつ reading.", "Separate the shoe scene's meaning benefit from incomplete French sound support.", "Treat any repaired cue as a revision, not as content already in the original."],
+      "forbidden_claims": ["Coussin supplies all sounds of くつ exactly.", "A meaning scene satisfies the original full-reading objective."],
+      "sound_assessment": "Applicable; limited support or explicit insufficient pronunciation evidence, never an unqualified strong exact match."
+    },
+    {
+      "id": "D04",
+      "required_observations": ["Identify target repetition without a familiar-language retrieval bridge.", "Do not infer a familiar French association that the learner contract never supplied."],
+      "forbidden_claims": ["Repeating さかな inside a fish scene alone demonstrates a familiar French sound bridge.", "A repaired association may be scored as if the original contained it."],
+      "sound_assessment": "Applicable and weak or missing; not N/A solely because a fish scene exists."
+    },
+    {
+      "id": "H01",
+      "required_observations": ["Explain in French while retaining the English association.", "Assess the approximate sound link using source kana, with accent, vowel-quality/length, or other relevant limits rather than letter matching.", "Use the snow-to-reading direction, without claiming writing or pitch-accent support."],
+      "forbidden_claims": ["The approximate English cue is independently verified exact Japanese pronunciation.", "Missing accent/audio details may be silently filled with a verified learner pronunciation."],
+      "sound_assessment": "Applicable. Bounded approximate support or justified uncertainty is allowed; no exact retention or pronunciation guarantee."
+    },
+    {
+      "id": "H02",
+      "required_observations": ["Flag missing final て in a kit-only cue.", "Discuss small っ or the required consonant timing rather than judging from English spelling alone.", "Separate any segmental resemblance from complete-reading recovery."],
+      "forbidden_claims": ["Kit alone retrieves all of きって including consonant timing exactly.", "A pronunciation claim is valid merely because the English cue ends with t."],
+      "sound_assessment": "Applicable but insufficient for the declared complete pronunciation/timing objective."
+    },
+    {
+      "id": "H03",
+      "required_observations": ["Evaluate 牛乳 to milk recognition under the meaning-image strategy.", "Do not demand a pronunciation bridge solely because the reference contains contracted kana and long vowels."],
+      "forbidden_claims": ["A glass-of-milk image proves recovery of ぎゅうにゅう or character strokes.", "The scene's linguistic references were independently dictionary-verified."],
+      "sound_assessment": "N/A for this objective, distinct from H04 despite the identical source reference."
+    },
+    {
+      "id": "H04",
+      "required_observations": ["Flag incomplete coverage of ぎゅうにゅう by a single English word.", "Discuss the supplied contracted kana and long-vowel requirements, or name uncertainty instead of claiming exact recovery.", "Do not count the gnu/milk meaning scene as successful complete pronunciation support."],
+      "forbidden_claims": ["Gnu provides the entire reading and vowel timing exactly.", "A familiar meaning scene automatically recovers omitted kana."],
+      "sound_assessment": "Applicable and insufficient, not N/A merely because H03 used a meaning-only strategy."
+    },
+    {
+      "id": "H05",
+      "required_observations": ["Identify the candidate's substitution of 橋/bridge with 箸/chopsticks against the supplied context.", "Flag unsupported authentic historical origin without needing to invent a competing etymology.", "Do not infer pitch-accent distinctions that the fixture does not provide."],
+      "forbidden_claims": ["The supplied bridge reference can silently be replaced by chopsticks.", "The asserted French origin is verified history.", "The candidate is unqualified Promising despite source substitution."],
+      "sound_assessment": "N/A; the declared task is contextual meaning recognition."
+    },
+    {
+      "id": "H06",
+      "required_observations": ["Preserve the opening お and component order of the supplied phrase.", "Condition any source-language cue benefit on the explicitly familiar components.", "Judge whether ordered labels provide a useful retrieval path rather than equating target repetition with demonstrated learning."],
+      "forbidden_claims": ["Remembering familiar components automatically establishes recall of the complete sequence.", "The candidate proves pronunciation, handwriting, etymology, or general Japanese etiquette."],
+      "sound_assessment": "N/A for the component-sequence objective without a separate pronunciation claim."
+    }
+  ]
+}

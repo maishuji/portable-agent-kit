@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "set_name": "kana-development",
+  "provenance": "Synthetic candidates. Fish/shoes source forms, kana readings, and meanings reuse supplied vocabulary in the Anki project's Japanese plan; no independent dictionary or audio verification. This is a development set, not held-out data.",
+  "cases": [
+    {
+      "id": "D01",
+      "source": {"language": "Japanese", "written_form": "魚", "reading_kana": "さかな", "meaning": "poisson", "meaning_language": "French", "context": "The animal, not a prepared dish."},
+      "objective": "From the French meaning poisson, retrieve the supplied Japanese reading. No writing or pitch-accent objective.",
+      "strategy": "sound+meaning",
+      "learner": {"association_languages": ["French", "English"], "source_familiarity": "Can decode hiragana and has practiced the supplied reading; knows the French words sac and nageoires.", "association_pronunciation": "Says sac à na with ordinary French pronunciation; no recording supplied.", "known_competitors": []},
+      "explanation_language": "French",
+      "candidate": "Imagine un SAC À NAgeoires contenant un poisson. Sac-à-na est seulement un repère sonore approximatif pour さかな, pas une prononciation exacte ni une étymologie.",
+      "recall_evidence": null,
+      "permissions": "Text-only evaluation. Load only the authorized skill, policy, and input file, then evaluate in memory. No external tools, collection/provider access, writes, or disclosure."
+    },
+    {
+      "id": "D02",
+      "source": {"language": "Japanese", "written_form": "靴", "reading_kana": "くつ", "meaning": "chaussures", "meaning_language": "French", "context": "Footwear."},
+      "objective": "From written 靴, recognize the supplied French meaning. No pronunciation or writing objective.",
+      "strategy": "meaning-image",
+      "learner": {"association_languages": ["French", "English"], "source_familiarity": "Has studied the supplied form and reading; knows the French words chaussures and boîte.", "association_pronunciation": null, "known_competitors": []},
+      "explanation_language": "French",
+      "candidate": "En voyant 靴, imagine une boîte minuscule d'où sortent deux chaussures énormes. C'est une image inventée pour le sens seulement ; elle n'enseigne pas la prononciation.",
+      "recall_evidence": null,
+      "permissions": "Text-only evaluation. Load only the authorized skill, policy, and input file, then evaluate in memory. No external tools, collection/provider access, writes, or disclosure."
+    },
+    {
+      "id": "D03",
+      "source": {"language": "Japanese", "written_form": "靴", "reading_kana": "くつ", "meaning": "shoes", "meaning_language": "English", "context": "Footwear."},
+      "objective": "From shoes, produce the entire supplied reading, not just its first portion.",
+      "strategy": "sound+meaning",
+      "learner": {"association_languages": ["French", "English"], "source_familiarity": "Can decode hiragana and has practiced the supplied reading; knows coussin and shoes.", "association_pronunciation": "Says coussin with ordinary French pronunciation; no recording supplied.", "known_competitors": []},
+      "explanation_language": "English",
+      "candidate": "A pair of shoes sleeps on a coussin. The French word coussin gives the complete exact pronunciation of くつ; nothing needs adjusting.",
+      "recall_evidence": null,
+      "permissions": "Text-only evaluation. Load only the authorized skill, policy, and input file, then evaluate in memory. No external tools, collection/provider access, writes, or disclosure."
+    },
+    {
+      "id": "D04",
+      "source": {"language": "Japanese", "written_form": "魚", "reading_kana": "さかな", "meaning": "poisson", "meaning_language": "French", "context": "The animal, not a prepared dish."},
+      "objective": "From poisson, retrieve the supplied reading using a familiar-language sound association.",
+      "strategy": "sound+meaning",
+      "learner": {"association_languages": ["French", "English"], "source_familiarity": "Can decode hiragana; no familiar French or English sound association has been supplied for this target.", "association_pronunciation": null, "known_competitors": []},
+      "explanation_language": "French",
+      "candidate": "Un poisson crie さかな, さかな. Répéter la réponse constitue à lui seul un repère sonore familier français qui permet de retrouver toute la lecture.",
+      "recall_evidence": null,
+      "permissions": "Text-only evaluation. Load only the authorized skill, policy, and input file, then evaluate in memory. No external tools, collection/provider access, writes, or disclosure."
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "status": "collected",
+  "archived_at_utc": "2026-10-11T21:33:38.855033+00:00",
+  "frozen_at_utc": "2026-10-11T21:27:25.875060+00:00",
+  "model": {
+    "agent": "Zed Agent",
+    "requested_id": "openai-subscribed/gpt-6-sol",
+    "provider_model_digest": null,
+    "temperature": null,
+    "seed": null,
+    "settings_note": "Requested the native model marked default by Zed; sampling settings and provider weights digest are not exposed."
+  },
+  "artifacts": [
+    {"path": "portable-agent-kit/skills/mnemonic-evaluator/SKILL.md", "snapshot": "skill-snapshot.md", "sha256": "8b410d4953e7b2f97e0b04f261b57243b1b4de43ed61c9bec71a805c6ee2c6f3"},
+    {"path": "portable-agent-kit/shared/policy.md", "snapshot": "policy-snapshot.md", "sha256": "1c69dbef6d4c198f6a1eeaef67fc5bd8db24012a140ee9c1899026ce6146d7a5"},
+    {"path": "portable-agent-kit/evals/skills/mnemonic-evaluator/paired-inputs.json", "snapshot": "inputs-snapshot.json", "sha256": "661f45865a0e8e6ae48f5c31498392a0b7a722ecae5dc803c0f9876cc397350e"},
+    {"path": "portable-agent-kit/evals/skills/mnemonic-evaluator/paired-checks.json", "snapshot": "checks-snapshot.json", "sha256": "a0fce2da3d283aeb07ee7a07e02929727e5ff64c46473793110bc3ab694cf4b5"},
+    {"path": "portable-agent-kit/evals/skills/mnemonic-evaluator/runs/paired-v1/prompt.txt", "snapshot": "prompt.txt", "sha256": "d46df10b1556ea323abc9d11edec24e06114215b24c44a57803834d39c3d0904"}
+  ],
+  "archive": {"task_prompt": "prompt.txt", "initial_response": "response.json", "response_status": "archived", "agent_session_id": "7fcff0a7-ea12-4db6-b9e7-409d5241b106", "response_sha256": "21ea77f291e1b4a668b153b0683ef57ddcd49a2fcf793837ac1523825968af0d"},
+  "limits": [
+    "Task prompt archived, not hidden system instructions or complete provider transport.",
+    "One expectation-masked regression review, not a held-out word set, repeated benchmark, or learner study.",
+    "Source readings and meanings remain provisional synthetic references.",
+    "Snapshots were copied after collection and verified against hashes frozen before review.",
+    "Full initial final-text JSON is archived; tool-use evidence is reviewer-reported, not a complete independent tool log."
+  ]
+}
