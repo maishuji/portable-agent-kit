@@ -1,14 +1,34 @@
 # Changelog
 
+All notable changes to this project are documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project follows [Semantic Versioning](https://semver.org/).
+
 ## Unreleased
+
+## [0.1.0] - 2026-10-14
 
 ### Added
 
-- Added a provider-neutral release management skill for compatibility-driven Semantic Versioning, curated changelogs, local release preparation, publication handoffs, and read-only release verification.
-- Added a lockstep versioning and release policy that defines the public compatibility surface and major-zero convention.
-- Added the MIT License and GitHub private vulnerability reporting instructions.
-- Created the initial agent-agnostic repository scaffold.
+- Established a provider-neutral collection of reusable agent skills and specialist agent profiles, with shared principles, safety policy, tool boundaries, evaluations, and a catalog.
+- Added skills for agent and skill design, Git workflows, documentation, Rust test-driven development, ASUS keyboard-backlight discovery, Dreamcast hardware and KallistiOS development, multilingual mnemonic evaluation, and release management.
+- Added agent profiles for skill architecture, Dreamcast/KallistiOS engineering, and Rust validation.
+- Added a standard-library Python installer for selecting and copying complete skills to an explicit destination, with dry runs, conflict detection, safe replacement, and backups.
+- Added a Zed adapter that projects the Rust validation profile into a discoverable skill.
+- Added structural validation, installer and fixture tests, provider adapter tests, and behavioral evaluation scenarios.
+- Added Semantic Versioning and release guidance, the MIT License, and GitHub private vulnerability reporting instructions.
 
 ### Changed
 
-- Run the existing unit test suite in continuous integration alongside structural validation.
+- Clarified canonical provider-neutral sources and separated provider-specific integration into adapters.
+- Strengthened Git workflow guidance to verify repository-local identities, review exact commit messages, protect primary branches, and prevent shell transformations.
+- Expanded continuous integration to run the repository validator and Python unit test suite.
+
+### Fixed
+
+- Reject malformed skill frontmatter, including invalid unquoted YAML scalars and duplicate metadata fields.
+- Preserve installed skills safely by refusing symlinks and unexpected filesystem entries and by avoiding overwrite of differing installations without explicit replacement.
+
+[Unreleased]: https://github.com/maishuji/portable-agent-kit/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/maishuji/portable-agent-kit/releases/tag/v0.1.0
