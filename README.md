@@ -105,4 +105,4 @@ For behavioral checks, add or run the relevant tasks and rubrics under [`evals/`
 
 ## Contributing
 
-See [`CONTRIBUTING.md`](CONTRIBUTING.md). Before publishing, choose and add an appropriate open-source license.
+See [`CONTRIBUTING.md`](CONTRIBUTING.md). The project is available under the [MIT License](LICENSE). Report vulnerabilities through the private process in [`SECURITY.md`](SECURITY.md).
