@@ -78,6 +78,7 @@ The repository validator is a fast structural integrity gate. It does not run ag
 - [`adapters/`](adapters/) contains optional provider-specific integration guidance, including [Zed](adapters/zed/README.md).
 - [`evals/`](evals/) contains prompts, tasks, and rubrics for behavior checks.
 - [`docs/catalog.md`](docs/catalog.md) indexes the collection.
+- [`docs/versioning-and-releases.md`](docs/versioning-and-releases.md) defines the compatibility, Semantic Versioning, changelog, and release policy.
 
 The canonical content is provider-neutral. Client-specific discovery files should be generated or copied through an adapter and should not become a second source of truth.
 
@@ -93,13 +94,14 @@ The collection includes reusable skills and the `rust-validation-engineer` profi
 
 ## Validation
 
-Run the structural validation gate with:
+Run the structural validator and unit suite with:
 
 ```bash
 python3 scripts/validate_repository.py
+python3 -m unittest discover -s tests -p 'test_*.py'
 ```
 
-For behavioral checks, add or run the relevant tasks and rubrics under [`evals/`](evals/); they are intentionally separate from the structural script.
+For behavioral checks, add or run the relevant tasks and rubrics under [`evals/`](evals/); they are intentionally separate from the structural script and unit suite.
 
 ## Contributing
 

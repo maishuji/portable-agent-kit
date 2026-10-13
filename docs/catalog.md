@@ -53,6 +53,18 @@ switching to it.
 - **Source:** [`skills/git-workflow/`](../skills/git-workflow/)
 - **Evaluation:** positive, negative, and edge-case scenarios with a ten-item rubric in [`evals/skills/git-workflow/`](../evals/skills/git-workflow/), including protected-branch approval and pre-commit message review. Behavioral scenarios are not run by the structural validator.
 
+### `release-management`
+
+Audits, plans, locally prepares, hands off, and verifies releases using an
+explicit compatibility contract, Semantic Versioning, curated changelogs,
+exact-SHA gates, and immutable release evidence.
+
+- **Use when:** choosing a version, reviewing release readiness, preparing local release files or tags, drafting an exact publication handoff, or verifying an existing release.
+- **Do not use when:** replacing ordinary commit planning or directly pushing tags, creating remote releases, uploading assets, publishing packages, or announcing releases; version one performs no external writes.
+- **Required capabilities:** `read-only`; permitted `web-research` or equivalent read-only remote access for current provider/registry verification; bounded `code-execution` for local gates; authorized `file-editing` for local preparation. Local tags require separate authorization. No `external-write` capability in version one.
+- **Source:** [`skills/release-management/`](../skills/release-management/)
+- **Evaluation:** positive, negative, and edge-case scenarios with an eleven-item rubric in [`evals/skills/release-management/`](../evals/skills/release-management/), including compatibility-driven SemVer, exact-SHA evidence, identity separation, untrusted metadata, immutable tags, and partial-release verification.
+
 ### `documentation`
 
 Writes readable English documentation with a Getting Started-first README,
