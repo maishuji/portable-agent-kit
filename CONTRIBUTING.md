@@ -32,6 +32,33 @@ Agents must follow `shared/policy.md`. In particular, agents must obtain
 explicit confirmation immediately before performing an external write such as
 `git push`, publishing a change, or sending a message.
 
+## Add or change a hook
+
+Treat `hooks/definitions/*.json` as the canonical source for hook names, IDs,
+triggers, execution policies, guide paths, and adapter support. Keep behavior in
+deterministic scripts under `hooks/scripts/` and provider projection in the
+installer or adapter layer. Do not add a model or network fallback for work a
+script, parser, template, or existing configured project tool can perform.
+
+Maintain two documentation layers:
+
+- edit `docs/hooks.md` and `docs/hooks/*.md` for human-authored concepts,
+  rationale, examples, security boundaries, and limitations;
+- generate `docs/generated/hooks-catalog.md` for repetitive facts derived from
+  definitions; never edit that catalog manually.
+
+After changing a definition or guide, run:
+
+```bash
+python3 scripts/generate_hook_catalog.py
+python3 scripts/generate_hook_catalog.py --check
+```
+
+The repository validator also fails when definitions, action paths, guide IDs,
+or generated catalog content are inconsistent. Add registry, installer, and
+dispatcher tests for new metadata and lifecycle behavior. Preserve unmanaged
+provider settings and installed-hook manifest compatibility.
+
 ## Releases and compatibility
 
 Follow [`docs/versioning-and-releases.md`](docs/versioning-and-releases.md) when a change affects a public skill, agent, policy, installer, adapter contract, or validation interface. Classify the actual compatibility impact and add notable consumer-facing changes to `CHANGELOG.md`; commit labels alone do not determine the Semantic Versioning bump.
@@ -43,6 +70,7 @@ Release preparation, local tags, commits, and external publication are separate 
 Run the following before opening a pull request:
 
 ```bash
+python3 scripts/generate_hook_catalog.py --check
 python3 scripts/validate_repository.py
 python3 -m unittest discover -s tests -p 'test_*.py'
 ```

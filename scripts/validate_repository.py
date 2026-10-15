@@ -9,6 +9,12 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
+SCRIPT_DIR = Path(__file__).resolve().parent
+if str(SCRIPT_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPT_DIR))
+
+from hook_registry import CATALOG_PATH, HookDefinitionError, discover_hooks, render_catalog
+
 NAME_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 
 
@@ -92,10 +98,31 @@ def validate_agents(errors: list[str]) -> None:
             names[name] = entry
 
 
+def validate_hooks(errors: list[str]) -> None:
+    """Validate canonical hook metadata and its generated factual catalog."""
+    try:
+        hooks = discover_hooks()
+        expected = render_catalog(hooks)
+    except (HookDefinitionError, OSError) as exc:
+        errors.append(f"hook definitions: {exc}")
+        return
+    try:
+        current = CATALOG_PATH.read_text(encoding="utf-8")
+    except OSError as exc:
+        errors.append(f"{CATALOG_PATH}: generated hook catalog is unavailable: {exc}")
+        return
+    if current != expected:
+        errors.append(
+            f"{CATALOG_PATH}: generated hook catalog is stale; "
+            "run python3 scripts/generate_hook_catalog.py"
+        )
+
+
 def main() -> int:
     errors: list[str] = []
     validate_skills(errors)
     validate_agents(errors)
+    validate_hooks(errors)
     if errors:
         print("Repository validation failed:")
         print("\n".join(f"- {error}" for error in errors))
