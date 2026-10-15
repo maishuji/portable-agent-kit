@@ -21,6 +21,7 @@ def load(name: str, path: Path):
 
 
 dispatcher = load("lint_dispatcher", ROOT / "hooks/scripts/lint_dispatcher.py")
+unit_dispatcher = load("unit_test_dispatcher", ROOT / "hooks/scripts/unit_test_dispatcher.py")
 installer = load("install_hooks", ROOT / "scripts/install_hooks.py")
 
 
@@ -56,6 +57,19 @@ class LintTests(unittest.TestCase):
         self.assertEqual(dispatcher.select_command(self.root)[0], ["just", "lint"])
         (self.root / "justfile").unlink()
         self.assertEqual(dispatcher.select_command(self.root)[0], ["task", "lint"])
+
+    def test_unit_tests_use_explicit_test_configuration(self):
+        self.put("package.json", '{"scripts":{"test":"pytest -q"}}')
+        self.assertEqual(unit_dispatcher.project_dispatcher.select_command(self.root, "unit_tests")[0], ["npm", "run", "test"])
+        (self.root / "package.json").unlink()
+        self.put("pyproject.toml", "[tool.pytest.ini_options]\ntestpaths = ['tests']\n")
+        with patch.object(unit_dispatcher.project_dispatcher.shutil, "which", return_value="/usr/bin/uv"):
+            self.put("uv.lock", "lock-version = '1'\n")
+            self.assertEqual(unit_dispatcher.project_dispatcher.select_command(self.root, "unit_tests")[0], ["uv", "run", "--no-sync", "pytest"])
+
+    def test_unit_tests_do_not_infer_from_bare_python_manifest(self):
+        self.put("pyproject.toml", "[project]\nname='example'\n")
+        self.assertIsNone(unit_dispatcher.project_dispatcher.select_command(self.root, "unit_tests"))
 
     def test_no_false_positive_or_config(self):
         self.put("Makefile", "other:\n\ttrue\n")
@@ -127,6 +141,19 @@ class InstallerTests(unittest.TestCase):
         with self.assertRaisesRegex(installer.HookError, "symlinked"):
             installer.install(self.root, provider="claude", trust=True)
         self.assertEqual(list(outside.iterdir()), [])
+
+    def test_install_all_and_remove_only_unit_tests(self):
+        installer.install(self.root, provider="claude", hooks=["all"], trust=True)
+        settings = json.loads(self.settings.read_text())
+        self.assertEqual(len(settings["hooks"]["Stop"]), 3)
+        managed = self.root / ".claude/hooks/portable-agent-kit"
+        self.assertTrue((managed / "lint_dispatcher.py").is_file())
+        self.assertTrue((managed / "unit_test_dispatcher.py").is_file())
+        installer.install(self.root, provider="claude", hooks=["unit-tests"], uninstall=True)
+        settings = json.loads(self.settings.read_text())
+        self.assertEqual(len(settings["hooks"]["Stop"]), 2)
+        self.assertTrue((managed / "lint_dispatcher.py").is_file())
+        self.assertFalse((managed / "unit_test_dispatcher.py").exists())
 
     def test_conflicting_managed_hook_refused_and_unsupported_provider(self):
         with self.assertRaisesRegex(installer.HookError, "does not support"):

@@ -76,7 +76,7 @@ The repository validator is a fast structural integrity gate. It does not run ag
 - [`agents/`](agents/) contains neutral Markdown agent profiles.
 - [`shared/`](shared/) contains principles, mandatory policies, boundaries, and references shared by both.
 - [`adapters/`](adapters/) contains optional provider-specific integration guidance, including [Zed](adapters/zed/README.md).
-- [`hooks/`](hooks/) contains opt-in project hook definitions and dispatchers; [hook setup and security](docs/hooks.md) documents the first Claude Code lint projection.
+- [`hooks/`](hooks/) contains opt-in project hook definitions and dispatchers; [hook setup and security](docs/hooks.md) documents the Claude Code lint and unit-test projections.
 - [`evals/`](evals/) contains prompts, tasks, and rubrics for behavior checks.
 - [`docs/catalog.md`](docs/catalog.md) indexes the collection.
 - [`docs/versioning-and-releases.md`](docs/versioning-and-releases.md) defines the compatibility, Semantic Versioning, changelog, and release policy.
