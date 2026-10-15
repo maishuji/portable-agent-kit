@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "hooks": [
+    {
+      "id": "project-lint",
+      "description": "Run the target project's configured lint task",
+      "scope": "project",
+      "event": "agent_stop",
+      "action": {"type": "command", "script": "../scripts/lint_dispatcher.py"},
+      "timeout_seconds": 120
+    }
+  ]
+}
