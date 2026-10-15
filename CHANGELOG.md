@@ -9,7 +9,7 @@ and this project follows [Semantic Versioning](https://semver.org/).
 
 ### Added
 
-- Added an opt-in, project-scoped lint hook with a provider-neutral definition, a trust-gated lint dispatcher, and a Claude Code Stop adapter with managed install/uninstall and tests.
+- Added opt-in, project-scoped lint and unit-test hooks with provider-neutral definitions, a shared trust-gated dispatcher, and a Claude Code Stop adapter with managed install/uninstall and tests.
 
 ## [0.1.0] - 2026-10-14
 
