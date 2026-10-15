@@ -10,6 +10,16 @@ and this project follows [Semantic Versioning](https://semver.org/).
 ### Added
 
 - Added opt-in, project-scoped lint and unit-test hooks with provider-neutral definitions, a shared trust-gated dispatcher, and a Claude Code Stop adapter with managed install/uninstall and tests.
+- Added deterministic hook discovery, factual `--list-hooks` and `--describe` commands, and a generated hook catalog with stale-content validation.
+
+### Changed
+
+- Expanded canonical hook definitions with trigger families, explicit failure behavior, AI/network/mutation policies, documentation links, and adapter compatibility metadata.
+- Derived installer choices and native event translation from validated definitions instead of a separate hard-coded hook list.
+
+### Fixed
+
+- Preserve shared dispatcher files when uninstalling only one of multiple installed hooks.
 
 ## [0.1.0] - 2026-10-14
 

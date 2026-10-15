@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import contextlib
 import importlib.util
+import io
 import json
 import tempfile
 import unittest
@@ -154,6 +156,25 @@ class InstallerTests(unittest.TestCase):
         self.assertEqual(len(settings["hooks"]["Stop"]), 2)
         self.assertTrue((managed / "lint_dispatcher.py").is_file())
         self.assertFalse((managed / "unit_test_dispatcher.py").exists())
+        self.assertTrue((managed / "project_dispatcher.py").is_file())
+
+    def test_list_and_describe_are_definition_driven_and_do_not_install(self):
+        stdout = io.StringIO()
+        with patch.object(installer, "install") as install:
+            with contextlib.redirect_stdout(stdout):
+                self.assertEqual(installer.main(["--list-hooks", "--format", "json"]), 0)
+            install.assert_not_called()
+        listed = json.loads(stdout.getvalue())
+        self.assertEqual(
+            [item["name"] for item in listed], list(installer.discover_hooks())
+        )
+        self.assertTrue(all(item["execution"]["ai_policy"] == "forbidden" for item in listed))
+
+        stdout = io.StringIO()
+        with contextlib.redirect_stdout(stdout):
+            self.assertEqual(installer.main(["--describe", "project-lint"]), 0)
+        self.assertIn("Canonical ID: project-lint", stdout.getvalue())
+        self.assertIn("AI policy: forbidden", stdout.getvalue())
 
     def test_conflicting_managed_hook_refused_and_unsupported_provider(self):
         with self.assertRaisesRegex(installer.HookError, "does not support"):

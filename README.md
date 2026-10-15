@@ -76,7 +76,7 @@ The repository validator is a fast structural integrity gate. It does not run ag
 - [`agents/`](agents/) contains neutral Markdown agent profiles.
 - [`shared/`](shared/) contains principles, mandatory policies, boundaries, and references shared by both.
 - [`adapters/`](adapters/) contains optional provider-specific integration guidance, including [Zed](adapters/zed/README.md).
-- [`hooks/`](hooks/) contains opt-in project hook definitions and dispatchers; [hook setup and security](docs/hooks.md) documents the Claude Code lint and unit-test projections.
+- [`hooks/`](hooks/) contains canonical opt-in hook definitions and deterministic dispatchers; [hook architecture, setup, and security](docs/hooks.md) links to the human guides and [generated factual catalog](docs/generated/hooks-catalog.md).
 - [`evals/`](evals/) contains prompts, tasks, and rubrics for behavior checks.
 - [`docs/catalog.md`](docs/catalog.md) indexes the collection.
 - [`docs/versioning-and-releases.md`](docs/versioning-and-releases.md) defines the compatibility, Semantic Versioning, changelog, and release policy.
@@ -98,6 +98,7 @@ The collection includes reusable skills and the `rust-validation-engineer` profi
 Run the structural validator and unit suite with:
 
 ```bash
+python3 scripts/generate_hook_catalog.py --check
 python3 scripts/validate_repository.py
 python3 -m unittest discover -s tests -p 'test_*.py'
 ```
