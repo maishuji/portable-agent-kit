@@ -39,6 +39,18 @@ kos-ports, dcload host tools, remote debugging, and Dreamcast hardware.
 
 ## Everyday software engineering skills
 
+### `feature-validation`
+
+Reviews proposed or implemented features for observable correctness, architecture,
+security, test coverage, maintainability, readability, extensibility, and
+justified design patterns. Writes focused unit/regression tests only when authorized.
+
+- **Use when:** reviewing a feature before integration, checking design and security risks, or adding missing feature tests with permission.
+- **Do not use when:** seeking a guarantee of release readiness from unit tests, replacing specialist security/domain review, or imposing patterns without a concrete need.
+- **Required capabilities:** `read-only` and bounded safe `code-execution` for review; authorized `file-editing` for tests or in-scope repairs. No destructive or external writes by default.
+- **Source:** [`skills/feature-validation/`](../skills/feature-validation/)
+- **Evaluation:** positive, negative, and edge-case scenarios with a nine-item rubric in [`evals/skills/feature-validation/`](../evals/skills/feature-validation/). These scenarios are not executed by the structural validator.
+
 ### `git-workflow`
 
 Plans small, focused Conventional Commits with meaningful message bodies,
