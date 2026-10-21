@@ -9,6 +9,7 @@ and this project follows [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Added a provider-neutral feature-validation skill with evidence-based correctness, architecture, security, maintainability, and test reviews, plus behavioral evaluation scenarios.
 - Added opt-in, project-scoped lint and unit-test hooks with provider-neutral definitions, a shared trust-gated dispatcher, and a Claude Code Stop adapter with managed install/uninstall and tests.
 - Added deterministic hook discovery, factual `--list-hooks` and `--describe` commands, and a generated hook catalog with stale-content validation.
 
