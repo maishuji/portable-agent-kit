@@ -9,7 +9,7 @@ and this project follows [Semantic Versioning](https://semver.org/).
 
 ### Added
 
-
+- Added a pre-commit branch-freshness gate to `git-workflow` that verifies remote branch existence, pull-request state when available, and the intended base before staging/committing.
 - Added an optional private project-planning skill with reusable plan/status templates, milestone exit gates, behavioral evaluations, and deterministic weighted progress calculation.
 - Added a provider-neutral feature-validation skill with evidence-based correctness, architecture, security, maintainability, and test reviews, plus behavioral evaluation scenarios.
 - Added opt-in, project-scoped lint and unit-test hooks with provider-neutral definitions, a shared trust-gated dispatcher, and a Claude Code Stop adapter with managed install/uninstall and tests.
