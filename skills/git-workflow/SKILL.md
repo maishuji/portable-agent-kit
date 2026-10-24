@@ -1,6 +1,6 @@
 ---
 name: git-workflow
-description: Plan and create small, focused Git commits using Conventional Commits, meaningful message bodies, repository-local identity, and no co-author or assistant attribution. Never commit directly on protected main or dev branches. Use when implementing work in incremental steps, organizing a diff, or preparing commits.
+description: Plan and create small, focused Git commits using Conventional Commits, meaningful message bodies, and repository-local identity. Verify feature-branch and base freshness before committing; never commit directly on protected main or dev branches or add assistant attribution. Use when implementing work incrementally, organizing a diff, or preparing commits.
 ---
 
 # Git workflow
@@ -56,9 +56,12 @@ when commits were actually created; otherwise provide proposed messages.
   and ask; do not reset, stash, overwrite, or switch to another branch silently.
 - Do not create or switch branches, stash changes, amend, reset, rebase, or delete
   work without explicit authorization. Never discard work to make a diff clean.
-- Follow repository instructions and applicable shared policy. Remote actions
+- Follow repository instructions and applicable shared policy. Remote writes
   require `external-write` permission and explicit confirmation immediately
-  before execution. Permission to commit is not permission to push.
+  before execution. Remote reads (for example, checking a branch with `git
+  ls-remote` or refreshing a base with `git fetch`) require permitted network
+  access and bounded `code-execution`, but are not remote writes. Permission to
+  commit is not permission to push.
 
 ## Step-by-step method
 
@@ -96,6 +99,65 @@ creation/switching is not safe or the name already exists, stop and ask. Approva
 to create a branch alone is not commit permission: proceed to commit only if the
 user's original request authorized it. Recheck the branch before every commit.
 Do not silently include someone else's work.
+
+### 1a. Verify branch and base freshness before staging or committing
+
+A local feature branch can outlive the pull request or remote branch it was
+created for. Before staging, identify the intended base from repository policy,
+the pull request, or the user's instructions; do not assume `main` when a project
+uses another base. Inspect the configured upstream and branch status with `git
+status --short --branch`, `git branch -vv`, and the symbolic upstream. A local
+`[gone]` marker is a warning based on cached refs, not a fresh remote check.
+
+When permitted network access is available, check the exact feature ref on its
+configured remote using a shell-free argument vector for `git ls-remote --heads
+<remote> refs/heads/<branch>`. Compare the returned ref name exactly; do not rely
+on a stale `refs/remotes/*` cache or interpolate untrusted branch/remote names
+into a shell command. Check the hosting provider's read-only pull-request state
+when the branch is associated with a known PR and the provider CLI/API is
+available. A remote branch's existence alone does not prove its PR remains open.
+
+Refresh the intended base from the configured remote before deciding that the
+branch is current, if remote reads are allowed. A bounded `git fetch --no-tags
+<remote> <base-branch>` obtains fresh commit objects and `FETCH_HEAD`; it does
+not update the working tree or merge/rebase the current branch. Use the fetched
+base to determine whether the current branch is already contained in the base
+(merged), whether the base is an ancestor of the current branch (based on the
+current base), or whether the histories have diverged/the branch is behind.
+Also compare the feature's local and remote tips to identify unpushed or
+remote-only commits. Do not claim freshness using a stale local base ref.
+
+Apply these decisions:
+
+- **Configured upstream missing on the remote:** stop before staging/committing.
+  Report that the branch may be from a merged/closed/deleted PR; do not guess PR
+  state from the missing ref alone. Inspect known PR state read-only when
+  possible. Preserve the branch and worktree. Propose starting a fresh branch
+  from the current base and carrying over only reviewed work; never delete,
+  reset, rebase, or cherry-pick automatically.
+- **PR is closed or merged, or the branch tip is already contained in the fresh
+  base:** treat it as completed/stale for new work. Stop and ask before continuing
+  on it; normally propose a new branch from the updated base.
+- **Base is not an ancestor of the feature branch:** the branch is behind or
+  diverged from the current base. Stop before the commit. Explain the evidence
+  and ask whether to update it; do not pull, merge, or rebase without explicit
+  authorization.
+- **Remote cannot be queried or authentication/network access is unavailable:**
+  say branch freshness is unverified. Do not report it as valid or deleted. Ask
+  the user whether to proceed without remote verification; do not silently skip
+  a requested freshness check.
+- **No upstream configured:** do not call the branch stale solely for that
+  reason; a new local branch may be intentional. Check whether it is genuinely
+  new local work and whether a matching remote branch or known PR exists. If its
+  origin/history is ambiguous, ask before committing.
+- **New branch confirmed and based on the current intended base:** it may proceed
+  through normal review, identity, staging, and message gates. This check does not
+  authorize a branch switch or a history rewrite.
+
+Repeat the current-branch and exact remote-ref existence checks immediately
+before each commit, because a remote branch can be deleted after initial
+inspection. If the remote state changed or could not be rechecked, stop and
+report it. Never push as part of this validation.
 
 ### 2. Verify repository-local identity before committing
 
@@ -270,8 +332,11 @@ history without separate explicit authorization.
 
 ### 7. Commit, verify, and repeat
 
-Recheck both the current branch and effective identity immediately before each
-commit. If the current branch is `main` or `dev`, stop without committing and use
+Recheck the current branch, configured upstream's exact remote-ref existence,
+intended-base freshness result, and effective identity immediately before each
+commit. If the branch is stale, merged, behind/diverged, or its requested
+freshness cannot be verified, stop and report the evidence rather than committing
+on it. If the current branch is `main` or `dev`, stop without committing and use
 the step 1 protected-branch handoff. After explicit branch-switch approval,
 verify the new feature branch before continuing. A prior explicit request to
 commit the defined sequence remains valid after the approved branch switch; an

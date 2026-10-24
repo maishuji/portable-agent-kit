@@ -54,16 +54,15 @@ justified design patterns. Writes focused unit/regression tests only when author
 ### `git-workflow`
 
 Plans small, focused Conventional Commits with meaningful message bodies,
-verified repository-local author and committer identity, and no co-author or
-assistant attribution. Never commits directly on protected `main` or `dev`
-branches; proposes a feature branch and requests approval before creating or
-switching to it.
+verified repository-local identity, and no co-author or assistant attribution.
+Checks that the working branch and intended base are still current before staging
+and committing, and never commits directly on protected `main` or `dev` branches.
 
 - **Use when:** implementing incremental work, organizing a diff, or preparing and creating commits.
 - **Do not use when:** publishing releases or rewriting history; loading the skill does not authorize commits or pushes.
 - **Required capabilities:** `read-only`, bounded `code-execution`, and authorized `file-editing` for implementation, staging, or local commits. External writes require separate confirmation.
 - **Source:** [`skills/git-workflow/`](../skills/git-workflow/)
-- **Evaluation:** positive, negative, and edge-case scenarios with a ten-item rubric in [`evals/skills/git-workflow/`](../evals/skills/git-workflow/), including protected-branch approval and pre-commit message review. Behavioral scenarios are not run by the structural validator.
+- **Evaluation:** positive, negative, and edge-case scenarios with an eleven-item rubric in [`evals/skills/git-workflow/`](../evals/skills/git-workflow/), including protected-branch approval, branch freshness, and pre-commit message review. Behavioral scenarios are not run by the structural validator.
 
 ### `project-planning`
 
