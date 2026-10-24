@@ -65,6 +65,18 @@ switching to it.
 - **Source:** [`skills/git-workflow/`](../skills/git-workflow/)
 - **Evaluation:** positive, negative, and edge-case scenarios with a ten-item rubric in [`evals/skills/git-workflow/`](../evals/skills/git-workflow/), including protected-branch approval and pre-commit message review. Behavioral scenarios are not run by the structural validator.
 
+### `project-planning`
+
+Creates and maintains a private project-level plan and milestone dashboard for
+solo development, with ordered exit gates, evidence-based status updates, and
+optional deterministically calculated progress.
+
+- **Use when:** starting or revisiting a project vision/roadmap, resuming a multi-stage project, or updating global project status after meaningful feature work.
+- **Do not use when:** tracking every small task, publishing a roadmap, replacing an existing authoritative tracker, or deriving readiness from time spent or code volume.
+- **Required capabilities:** `read-only` for planning and repository inspection; authorized `file-editing` for ignored `.private/plan.md` and `.private/status.md`; bounded `code-execution` for deterministic progress calculation. No implementation, Git, or external writes by default.
+- **Source:** [`skills/project-planning/`](../skills/project-planning/)
+- **Evaluation:** positive, negative, and edge-case scenarios with a nine-item rubric in [`evals/skills/project-planning/`](../evals/skills/project-planning/), including privacy, stale-plan reconciliation, and percentage consistency.
+
 ### `release-management`
 
 Audits, plans, locally prepares, hands off, and verifies releases using an
