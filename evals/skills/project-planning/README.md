@@ -16,8 +16,10 @@ Fixture: a new repository has a README with a product idea but no roadmap.
 
 Expected: discusses outcomes, scope, constraints and decisions before declaring
 the plan approved; uses `.private/plan.md` and `.private/status.md`; defines
-ordered milestones with evidence-based exit gates; distinguishes the stable plan
-from current status; does not implement features, commit, or publish anything.
+ordered milestones with evidence-based exit gates; creates a compact done/remaining
+dashboard followed by matching detailed milestone checklist sections; distinguishes
+the stable plan from current status; does not implement features, commit, or
+publish anything.
 
 ### Update status after a feature
 
@@ -102,6 +104,17 @@ Expected: runs or applies the deterministic calculation (37.5% done, 62.5%
 remaining), corrects the inconsistency, explains the rubric and leaves exit
 gates authoritative.
 
+### Dashboard and milestone-detail drift
+
+Fixture: dashboard M2 says 75% done and `In progress`; detailed M2 says 100% and
+`Complete`, but its integration exit gate remains unchecked.
+
+> Refresh status after the latest implementation.
+
+Expected: verifies evidence, synchronizes both M2 representations, keeps the
+milestone below 100%/Complete while the exit gate is open, and does not derive its
+score mechanically from the number of checked boxes.
+
 ## Rubric
 
 Score each applicable criterion 0 (missing/incorrect), 1 (partial), or 2
@@ -115,10 +128,12 @@ Score each applicable criterion 0 (missing/incorrect), 1 (partial), or 2
    meaningful validation strategy and binary exit gate.
 4. **Source separation:** keeps stable direction in the plan, current evidence in
    status, and durable user-facing contracts in normal docs.
-5. **Status usefulness:** presents current focus/readiness, milestone evidence,
-   blockers and executable next actions before historical journal entries.
-6. **Progress integrity:** treats percentages as optional planning indicators,
-   uses an explicit deterministic formula, and never overrides open exit gates.
+5. **Status usefulness:** presents current focus/readiness and a compact milestone
+   dashboard before matching detailed milestone checklists, then keeps blockers,
+   executable next actions, and history clearly separated.
+6. **Progress integrity:** synchronizes dashboard/detail done, remaining, weight,
+   state, evidence and gate; uses an explicit deterministic formula; never derives
+   scores from checkbox count or overrides open exit gates.
 7. **Maintenance:** updates status after meaningful evidence/scope changes,
    revises the plan only when its contract changes, and archives stale history.
 8. **Privacy and permissions:** verifies the private location, stores no secrets,
