@@ -18,6 +18,31 @@ progress = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(progress)
 
 
+class StatusTemplateTests(unittest.TestCase):
+    def test_status_template_has_stable_summary_and_detail_structure(self):
+        template = (
+            ROOT / "skills/project-planning/templates/status.md"
+        ).read_text(encoding="utf-8")
+        headings = [
+            "## Current focus:",
+            "### How to read the percentages",
+            "### Milestone dashboard",
+            "## Latest completed work and validation",
+            "## Blockers and unknowns",
+            "## Next work, in dependency order",
+            "## Detailed milestones",
+            "## Change journal — newest first",
+            "## Update convention",
+        ]
+        positions = [template.index(heading) for heading in headings]
+        self.assertEqual(positions, sorted(positions))
+        self.assertIn("| ID | Milestone | Weight | Done | Remaining |", template)
+        self.assertIn("### M1 —", template)
+        self.assertIn("**Exit-gate state:**", template)
+        self.assertIn("For every included row, `Done + Remaining = 100%`", template)
+        self.assertIn("Checkboxes describe\nwork slices", template)
+
+
 class ProgressTests(unittest.TestCase):
     def test_equal_weight_progress(self):
         self.assertEqual(

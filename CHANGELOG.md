@@ -17,6 +17,7 @@ and this project follows [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Standardized `project-planning` status files around a compact done/remaining milestone dashboard followed by synchronized detailed milestone checklists and exit gates.
 - Expanded canonical hook definitions with trigger families, explicit failure behavior, AI/network/mutation policies, documentation links, and adapter compatibility metadata.
 - Derived installer choices and native event translation from validated definitions instead of a separate hard-coded hook list.
 

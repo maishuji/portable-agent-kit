@@ -115,8 +115,24 @@ plan's current milestone IDs and exit gates. Record:
 - current focus and explicit readiness statement;
 - milestone dashboard with done/remaining, evidence, and open gate;
 - latest completed work and validation actually observed;
-- blockers/unknowns; and
-- next work in executable dependency order.
+- blockers/unknowns;
+- next work in executable dependency order; and
+- detailed milestone sections, in dashboard order, with outcome, synchronized
+  done/remaining/weight, state, checkboxes, evidence, and the binary exit gate.
+
+Use the template's section order as the stable status schema: current-focus
+summary, percentage rubric, milestone dashboard, recent evidence, blockers, next
+work, detailed milestones, then the newest-first journal. Do not move detailed
+checkboxes above the compact dashboard: humans must be able to scan project state
+before reading implementation detail.
+
+Every planned milestone must have exactly one dashboard row and one detailed
+section with the same ID and name. Keep its state, score, weight, evidence, and
+exit gate synchronized in both places. Each row's done and remaining values must
+sum to 100%. Use checkboxes for concrete work slices and validation, but never
+compute percentages from checkbox count: checklist items can differ greatly in
+scope and risk. A milestone is `Complete`/`100%` only when its plan exit gate is
+met; checked implementation tasks alone are insufficient.
 
 When status and plan disagree, do not silently choose one. Inspect code/evidence,
 identify the drift, and reconcile both with the owner. Historical entries do not
@@ -150,10 +166,12 @@ gate remains open, regardless of how much effort was spent.
 ### 5. Update status after meaningful project changes
 
 After an implemented feature or investigation, first validate what actually
-changed. Then update only affected dashboard rows, evidence, blockers, next-work
-order, date/checkpoint, and aggregate calculation. Add a short newest-first
-journal entry when it helps resume later; include delivered outcome, validation,
-remaining gate, and relevant side effects—not full command logs.
+changed. Then update the affected dashboard row and matching detailed milestone
+section together, plus evidence, blockers, next-work order, date/checkpoint, and
+aggregate calculation. Check or add detailed tasks only when repository evidence
+supports them. Add a short newest-first journal entry when it helps resume later;
+include delivered outcome, validation, milestone movement, remaining gate, and
+relevant side effects—not full command logs.
 
 A feature may reveal a new dependency or invalidate an assumption. Update the
 plan only if scope, design direction, milestone structure, or exit gates truly
