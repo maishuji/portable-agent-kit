@@ -19,6 +19,24 @@ SPEC.loader.exec_module(progress)
 
 
 class StatusTemplateTests(unittest.TestCase):
+    def test_handoff_resources_are_linked_and_have_required_sections(self):
+        skill_root = ROOT / "skills/project-planning"
+        skill = (skill_root / "SKILL.md").read_text(encoding="utf-8")
+        for name in ("handoff.md", "repository-rule.md"):
+            self.assertIn(f"templates/{name}", skill)
+            self.assertTrue((skill_root / "templates" / name).is_file())
+        handoff = (skill_root / "templates/handoff.md").read_text(encoding="utf-8")
+        headings = [
+            "## Work completed", "## Validation", "## Commits",
+            "## Position in the plan", "## Next action",
+            "## Proposals awaiting approval",
+        ]
+        positions = [handoff.index(heading) for heading in headings]
+        self.assertEqual(positions, sorted(positions))
+        self.assertIn("| Milestone | Done | Remaining | State / open exit gate |", handoff)
+        self.assertIn("Not assessed", handoff)
+        self.assertIn("No milestone change", handoff)
+
     def test_status_template_has_stable_summary_and_detail_structure(self):
         template = (
             ROOT / "skills/project-planning/templates/status.md"
