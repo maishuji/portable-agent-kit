@@ -190,7 +190,33 @@ before implementing it. If blocked, record the blocker and choose only another
 unblocked task that respects dependencies; do not skip a safety or compatibility
 gate merely to increase progress.
 
-At handoff, summarize files changed, milestone movement, calculation used,
-evidence added, assumptions awaiting owner confirmation, and the exact next
-action. State whether planning files are private/ignored and whether any
-implementation or validation was intentionally not performed.
+### 7. End meaningful project work with a milestone overview
+
+Use `templates/handoff.md` for the final response after work that advances or
+materially reassesses the project. Include the usual changes, validation, and
+actual commits (if any), followed by a compact table of all milestones in the
+approved reporting scope: ID/name, done, remaining, and state/open exit gate.
+Highlight the current milestone. Name the reporting scope; do not silently omit
+blocked, deferred, or optional milestones. Label excluded optional work explicitly.
+For a very large plan, group the overview by existing plan phases and link to the
+complete private dashboard without inventing a second milestone hierarchy.
+
+Derive the table from the reconciled `.private/status.md`, not from a separate
+estimate made for the response. Preserve unknown values as `Not assessed`; never
+invent a percentage to fill the template. Show before/after movement only if the
+previous state was recorded and comparable. Say `No milestone change` when
+appropriate. Do not force a project-wide reassessment for a typo, commit-only,
+or push-only request. Keep proposed new milestones separate from approved ones.
+
+Summarize the calculation used when reporting aggregate progress, evidence added,
+assumptions awaiting owner confirmation, and the exact next unblocked action.
+State whether planning files are private/ignored and whether implementation or
+validation was intentionally not performed. Keep detailed checklists in the
+private dashboard rather than duplicating them in the final response. Do not
+reproduce sensitive private context in a public-facing report.
+
+Installing this skill does not guarantee activation in every harness. When the
+owner wants this convention applied routinely, offer the reusable instruction in
+`templates/repository-rule.md` for the repository's existing instruction file.
+Adding that rule requires authorization; preserve existing repository rules and
+do not impose planning on projects without an approved plan/status pair.
