@@ -39,6 +39,19 @@ kos-ports, dcload host tools, remote debugging, and Dreamcast hardware.
 
 ## Everyday software engineering skills
 
+### `activity-journal`
+
+Maintains an explicitly enabled, newest-first history of visible requests,
+decisions, actions and validation. A deterministic script inserts entries without
+rewriting older notes; capture is best effort, not background monitoring.
+
+- **Use when:** repository instructions opt in to automatic activity capture.
+- **Do not use when:** capturing other chats, storing secrets, or publishing transcripts.
+- **Required capabilities:** `read-only`, authorized `file-editing`, and bounded `code-execution`. No Git or external writes by default.
+- **Source:** [`skills/activity-journal/`](../skills/activity-journal/)
+- **Evaluation:** privacy, pause/exclusion, evidence honesty and idempotency scenarios in [`evals/skills/activity-journal/`](../evals/skills/activity-journal/).
+- **Installation:** use the normal copy installer, or an explicitly authorized machine-local symlink. Never run copy replacement against a symlink. Harness discovery must be verified separately.
+
 ### `feature-validation`
 
 Reviews proposed or implemented features for observable correctness, architecture,
