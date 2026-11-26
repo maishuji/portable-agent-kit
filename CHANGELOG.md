@@ -9,6 +9,7 @@ and this project follows [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Added a `mermaid-diagrams` skill for narrow, readable diagrams, C4-style architecture views, concise sequences, semantic and accessible color guidance, and explicit renderer-validation limits.
 - Added an opt-in automatic activity journal skill with safe newest-first insertion, duplicate protection, behavioral evaluations, and unit tests.
 - Added a pre-commit branch-freshness gate to `git-workflow` that verifies remote branch existence, pull-request state when available, and the intended base before staging/committing.
 - Added an optional private project-planning skill with reusable plan/status templates, milestone exit gates, behavioral evaluations, and deterministic weighted progress calculation.

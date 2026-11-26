@@ -2,6 +2,8 @@
 
 This directory is the canonical source for portable skills.
 
+For readable architecture and interaction diagrams, use [mermaid-diagrams](mermaid-diagrams/SKILL.md). It covers narrow layouts, C4-style flowcharts, sequence diagrams, and renderer-specific validation.
+
 Each skill should have this shape:
 
 ```text
