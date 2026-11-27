@@ -67,7 +67,9 @@ cybersecurity-notes preview and selected it for the final diagrams. This is
 user-reported acceptance of the six-node example in the
 [main skill](../SKILL.md#circular-and-lifecycle-diagrams), not measured geometry,
 a universal renderer guarantee, or validation of the five-node adaptation.
-Recheck changed labels and stage counts. Do not retry crossed-node subgraph
+The accepted example had unnumbered labels; the numbered stages now in the main
+skill are a later change that this acceptance does not cover. Recheck changed
+labels and stage counts. Do not retry crossed-node subgraph
 direction tricks after they fail in the target.
 
 ## Sources and validation boundary

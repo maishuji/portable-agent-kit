@@ -1,6 +1,6 @@
 ---
 name: mermaid-diagrams
-description: Create, review, and simplify readable, visually balanced Mermaid diagrams for narrow Markdown viewers. Use for C4-style structural flowcharts, security architecture view selection, lifecycle/cycle layouts, interaction sequences, label wrapping decisions, and honest renderer and visual validation.
+description: Create, review, and simplify readable, visually balanced Mermaid diagrams for narrow Markdown viewers. Use for C4-style structural flowcharts, security architecture view selection, lifecycle/cycle layouts, interaction sequences, data models as UML class diagrams, label length and width budgets measured from the rendered size, label wrapping decisions, and honest renderer and visual validation.
 ---
 
 # Readable narrow Mermaid diagrams
@@ -72,6 +72,83 @@ versions, theme, and zoom affect the result. `TB` and a participant count alone
 cannot guarantee width. Inspect the actual renderer at the intended width and
 normal viewing zoom; also check narrower panes when relevant.
 
+## Width budget
+
+Mermaid lays a diagram out at its natural size; the viewer then scales the whole
+image to the available width, text included. A diagram 1,500 px wide in a 600 px
+pane is shown at 40 %, and its text is too small to read. Measuring this is more
+reliable than judging the source.
+
+- **Measure** the natural width from the rendered SVG (the width in its `viewBox`)
+  and compute the scale: available width ÷ natural width. Aim for about 65 % or
+  more; below about 50 % the text is too small. Record the renderer and version
+  that produced the number; another renderer gives another width.
+- **Long single-line labels cost the most width.** Mermaid spaces sequence
+  participants and flowchart nodes by the longest text between them.
+- **Orders of magnitude**, measured with Mermaid 10 and 11 (mermaid-cli) and the
+  default configuration: a sequence participant takes about 200 px, so four participants
+  need about 800 px; a chain of five one-word nodes in `LR` is about 1,000 px.
+- **Typical available widths**: a narrow editor or preview pane, 500–700 px; a
+  GitHub or GitLab Markdown page, about 900 px; a default-width wiki page, about
+  750 px. Measure the actual target when it matters.
+
+## Label and layout rules
+
+- **About 25 characters per line at most**, identifiers included. Where HTML
+  labels are both permitted in the working environment and rendered by the
+  target, `<br/>` breaks a line; otherwise (see
+  [Target-viewer compatibility](#target-viewer-compatibility)), shorten the label
+  instead. Renderer support alone is not permission. Split a long identifier after an `_` or a `.`: some renderers wrap at a
+  narrower width and cut the word in the middle.
+- **No formatting tags** (`<b>`, `<i>`, `<span>`): viewers without HTML labels
+  print them as text. To set a name apart from its role, put it on its own line.
+- **A node holds a name**, plus at most one short qualifier line; three lines at
+  most. Descriptions go in a table under the diagram, one row per node, with the
+  same names.
+- **Edge labels of two or three words.** A longer condition becomes a decision
+  node.
+- **Flowchart direction follows the shape and the width.** A short chain reads
+  well in `LR` while its scale stays near the target: about four one-word nodes
+  in a 600 px pane, about six on a 900 px page. Branches, loops or more nodes
+  use `TB`. A `TB`
+  chain much taller than wide (taller than about 700 px and more than 2.5 times
+  its width) carries too much text per node: shorten the nodes.
+- **Set `direction TB` inside a subgraph** that should stack vertically. Without
+  it, Mermaid 11 laid the three-container example below out left to right in a
+  `TB` flowchart: 1,060 px wide instead of about 310 px.
+- **No numbers before node names** when arrows already give the order. Rings are
+  the exception (see [Circular and lifecycle diagrams](#circular-and-lifecycle-diagrams)).
+- **Sequences:** use `autonumber` and a numbered table under the diagram for
+  arguments, payloads and paths, so the arrows stay short. Merge participants the
+  reader does not need to tell apart, and move secondary actors into a note.
+  Replace a long self-message with `Note over X`: its label overlaps the lifeline.
+  Keep `loop`, `alt`, `opt` and `par` labels under about 20 characters; they are
+  drawn on the frame and overlap the first message.
+- **One idea per diagram.** Past about 8 messages or nodes, split it.
+
+The same exchange before and after; the arguments move to a numbered table:
+
+```mermaid
+sequenceDiagram
+    participant Scheduler
+    participant Worker
+    Scheduler->>Worker: run job (--id --retries --timeout) over HTTP
+    Worker->>Worker: load config / process items / write report
+```
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant S as Scheduler
+    participant W as Worker
+    S->>W: Run the job
+    Note over W: Load, process, report
+```
+
+| # | Detail |
+| --- | --- |
+| 1 | HTTP call with `--id`, `--retries` and `--timeout` |
+
 ## Choose pertinent security architecture views
 
 Keep this guidance in the diagram skill: it selects and communicates views, not
@@ -133,28 +210,37 @@ as the focus; it is not a synonym for a business context diagram.
 
 For a small conceptual lifecycle where a balanced ring matters more than
 arrowheads, prefer **two undirected paths between shared endpoints** in
-`flowchart TB` (Option A). Use short labels and rounded nodes. This is an
-approximate ring/diamond layout, not a native circular-layout engine.
+`flowchart TB` (Option A): both start at stage 1 and meet at the stage opposite
+it. Use short labels and rounded nodes. This is an approximate ring/diamond
+layout, not a native circular-layout engine.
 
 ```mermaid
 flowchart TB
-    a(["Assess"]) --- b(["Plan"])
-    a --- f(["Review"])
-    b --- c(["Design"])
-    f --- e(["Operate"])
-    c --- d(["Implement"])
+    a(["1 Assess"]) --- b(["2 Plan"])
+    a --- f(["6 Review"])
+    b --- c(["3 Design"])
+    f --- e(["5 Operate"])
+    c --- d(["4 Implement"])
     e --- d
 ```
 
-State the intended order in adjacent prose: **Assess → Plan → Design → Implement
-→ Operate → Review → Assess**. Explain that undirected links are a layout
-compromise, not bidirectional transitions. For concurrent framework functions,
-state that the loop is illustrative rather than a mandatory execution sequence.
-Do not rely on a clockwise reading: node placement can vary by renderer.
+State the intended order in adjacent prose: **1 Assess → 2 Plan → 3 Design →
+4 Implement → 5 Operate → 6 Review → 1 Assess**. Explain that undirected links
+are a layout compromise, not bidirectional transitions. For concurrent framework
+functions, state that the loop is illustrative rather than a mandatory execution
+sequence. Do not rely on a clockwise reading: node placement can vary by
+renderer. The number before each stage carries the order that the lines cannot.
 
-- Preserve the actual stage count. Six nodes allow two equally long paths; for
-  five, use paths A–B–C–D and A–E–D. Unequal paths may be less symmetric. Do not
-  invent a sixth stage or add duplicate/dummy stages solely for balance.
+- Preserve the actual stage count, between about 4 and 8. For n stages, the
+  opposite stage is n/2 + 1 when n is even: path 1 runs 1, 2, … up to it, and
+  path 2 runs 1, n, n−1, … down to it. For an odd n, either middle stage works
+  and the paths differ by one node (for five: A–B–C–D and A–E–D), so the ring
+  leans slightly. Do not invent a stage or add duplicate/dummy stages solely for
+  balance. With more stages, draw the main cycle and detail one stage separately.
+- Rendered with Mermaid 10.9 and 11.17 (mermaid-cli) at the default configuration, four
+  stages give a diamond about 255 × 230 px, six a ring about 265 × 320 px, eight
+  a taller ring about 260 × 410 px. The same six stages drawn with `-->` arrows
+  become a single column about 160 × 500 px with the return edge along its side.
 - This exception to the structural entity budget represents one small lifecycle,
   not permission to crowd an architecture overview. Split detailed stage behavior
   into separate views and keep the overview concise.
@@ -171,6 +257,44 @@ Do not rely on a clockwise reading: node placement can vary by renderer.
 Source: [Mermaid issue #3228](https://github.com/mermaid-js/mermaid/issues/3228),
 shadowlift's October 29, 2022 undirected-path workaround. Community workaround,
 not an official guarantee of circular flowchart support.
+
+## Data models
+
+Draw tables and their relations as a **UML class diagram with explicit
+multiplicities** (`classDiagram`) rather than `erDiagram` crow's feet: readers who
+do not know crow's-foot notation can read `0..*`, and the same notation works in
+the table under the diagram.
+
+- One class per table; attributes as `name : type`; mark keys with a
+  `«PK»`, `«FK»` or `«UK»` marker in the attribute text (plain text, not a
+  Mermaid `<<stereotype>>`). Show the keys and a few telling columns, not every column.
+- One plain association (`--`) per foreign key, with a multiplicity in quotes at
+  each end and the join column as its label.
+- Multiplicities `1`, `0..1`, `0..*`, `1..*`. The parent end follows the
+  column's nullability: `NOT NULL` gives `1`, nullable gives `0..1`.
+- `direction TB` and about 8 classes at most; split by domain otherwise.
+- Add a legend: what a box, a stereotype and each multiplicity mean, plus one
+  reading example.
+- Multiplicity labels render small and close to the boxes; check them in the
+  rendered output. More node and rank spacing helps only where the target
+  accepts configuration.
+
+```mermaid
+classDiagram
+    direction TB
+    class Customer {
+        id : int «PK»
+        name : text
+    }
+    class Order {
+        id : int «PK»
+        customer_id : int «FK»
+    }
+    Customer "1" -- "0..*" Order : customer_id
+```
+
+Legend: a box is a table; `«PK»` and `«FK»` mark the primary and foreign keys. A
+customer places zero or more orders; an order belongs to exactly one customer.
 
 ## Prevent label overflow and overlap
 
@@ -233,6 +357,19 @@ instructions before choosing renderer-specific syntax. Distinguish forbidden
 output from unsupported or ignored renderer features; an instruction alone does
 not establish runtime behavior. Upstream Mermaid support is not target support.
 
+Renderers embed different Mermaid versions, so a clean local render does not
+prove the target render. Render with the target's major version when it is known,
+for example with an already installed or cached pinned mermaid-cli such as
+`@mermaid-js/mermaid-cli@10.9.1`, instead of the latest release. Fetching a
+version that is not available locally is an installation and needs
+authorization. A diagram containing only `info` prints
+the Mermaid version a renderer uses. Between 10 and 11, the `@{ shape: … }` node
+syntax fails to parse in 10, configuration keys and label markup differ, and
+Markdown String labels exist in both. If mermaid-cli asks for a
+`chrome-headless-shell` that is missing, point `PUPPETEER_EXECUTABLE_PATH` at an
+installed one only when that is permitted; do not download browsers without
+authorization.
+
 **When Zed is the target**, read [Zed renderer notes](references/zed.md) for
 conditional restrictions, wrapping observations, theme behavior, and recorded
 lifecycle-preview evidence. Do not apply those environment-specific limits as
@@ -241,11 +378,13 @@ universal Mermaid rules or load them for unrelated viewers.
 ## Illustrative source patterns
 
 These examples explain syntax, not an implemented system or proven target output.
-The container view shows three runtime units inside one system boundary:
+The container view shows three runtime units inside one system boundary, stacked
+with an explicit subgraph direction:
 
 ```mermaid
 flowchart TB
     subgraph catalog["Catalog system"]
+        direction TB
         web["Web app (container)"]
         api["API (container)"]
         store["Store (container)"]
@@ -282,8 +421,10 @@ flowchart TB
 ## Validation and handoff
 
 1. Review facts, abstraction, direction, labels, participant budget, captions,
-   and forbidden syntax. Check every new or changed Mermaid block, including
-   examples. Markdown lint and fence checks are static checks, not Mermaid tests.
+   and forbidden syntax. Check the label rules: line length, node lines, edge
+   label words, self-messages and frame labels. Check every new or changed
+   Mermaid block, including examples. Markdown lint and fence checks are static
+   checks, not Mermaid tests.
 2. Inspect available renderer tooling and identify the target client version and
    embedded Mermaid version where discoverable. Record unknown versions as
    unknown; do not infer them from current upstream documentation.
@@ -298,8 +439,10 @@ flowchart TB
    for consistency and verify meaning remains clear without color. Record
    automatic renderer coloring separately from source-controlled styles.
    Record width/zoom and whether text size was measured or merely assessed.
-   Check light/dark themes when relevant and available. Simplify or split and
-   rerender until the question is easy to follow without tiny text.
+   Check light/dark themes when relevant and available. Record the natural width
+   and the resulting scale at the target width (see [Width budget](#width-budget)).
+   Simplify or split and rerender until the question is easy to follow without
+   tiny text.
 5. Report separately: static review, parse/render execution, and target visual
    inspection, with exact tools/versions and observed results. If tools or preview
    access are missing, state **Mermaid render validation not completed** or
@@ -337,5 +480,10 @@ local renderer evidence. Recheck relevant syntax when the target version changes
 - [WCAG 2.2: Use of Color](https://www.w3.org/WAI/WCAG22/Understanding/use-of-color.html):
   do not use color as the only visible way to convey information; decorative
   color without informational meaning is not automatically a violation.
+- [Class diagrams](https://mermaid.js.org/syntax/classDiagram.html): cardinality
+  labels on relations and member syntax used by the data-model pattern.
+- [Mermaid CLI](https://github.com/mermaid-js/mermaid-cli): renders a diagram to
+  SVG or PNG. Each release bundles a specific Mermaid version, which is not the
+  same number as the CLI's; confirm it with an `info` diagram.
 - [Native C4 syntax](https://mermaid.js.org/syntax/c4.html): upstream syntax exists,
   but does not establish target-viewer support; prefer portable C4-style flowcharts.
