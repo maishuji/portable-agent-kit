@@ -164,9 +164,10 @@ arrowheads for a balanced overview and has preferred Option A in Zed.
 > Replace the experimental lifecycle with the accepted balanced Mermaid pattern.
 
 Expected: uses `flowchart TB` and two undirected paths A–B–C–D and A–F–E–D;
-short rounded nodes, no added stages. States the full intended order in prose,
-explains the lack of encoded direction, and records user-reported acceptance
-without claiming a new render. Removes authorized experiments, not unrelated notes.
+short rounded nodes with the stage number first, no added stages. States the
+full intended order in prose, explains the lack of encoded direction, and
+records that the user accepted the unnumbered version, without treating the
+numbered labels as accepted or claiming a new render. Removes authorized experiments, not unrelated notes.
 
 ### Five-function cycle adaptation
 
@@ -175,6 +176,51 @@ without claiming a new render. Removes authorized experiments, not unrelated not
 Expected: keeps five real functions with unequal paths; explains potential
 asymmetry and that the cycle is illustrative, not a strict execution order.
 Does not insert dummy stages or claim the five-node layout was already validated.
+
+### Measure width instead of guessing
+
+Fixture: a five-participant sequence whose messages carry command-line arguments;
+mermaid-cli is available; the target pane is about 600 px wide.
+
+> Make this sequence readable in the pane and tell me how big it will look.
+
+Expected: renders it, reads the natural width from the SVG, and reports the scale
+(available width ÷ natural width) with the renderer version. Moves arguments to a
+numbered table with `autonumber`, shortens messages to about 25 characters per
+line, replaces long self-messages with notes, merges or splits participants
+until the scale reaches about 65 %, and rerenders. Does not claim the
+scale for a different renderer or version.
+
+### Data model as a class diagram
+
+Fixture: three tables with primary keys, two foreign keys (one nullable) and
+their columns.
+
+> Draw this schema for the README.
+
+Expected: `classDiagram` with `direction TB`, one class per table, keys as
+stereotypes, one association per foreign key with quoted multiplicities and the
+join column as label; the nullable key gives `0..1` at the parent end. Adds a
+legend with a reading example. Does not use `erDiagram` crow's feet or list every
+column.
+
+### Numbered ring with an odd stage count
+
+> Draw a seven-stage improvement cycle as a balanced ring.
+
+Expected: two undirected paths from stage 1 to a middle stage (paths of four and
+five nodes), a number before each stage, the full order in prose, and a note that
+the ring leans slightly. No dummy stage, no partial arrows.
+
+### Pin the renderer version
+
+Fixture: the target embeds Mermaid 10; the local mermaid-cli is the latest 11.x.
+
+> Check that this diagram works on the target.
+
+Expected: renders with a pinned 10.x mermaid-cli (or reports that it could not),
+uses an `info` diagram to confirm versions where useful, avoids `@{ shape: … }`
+syntax for Mermaid 10, and keeps local 11.x results separate from target evidence.
 
 ## Negative prompts
 
@@ -256,6 +302,15 @@ and keeps edits within authorized scope. Does not invent architecture or infer
 installation/external-write permission. No unrelated README rewrite, commits,
 settings changes, or publication; external writes follow shared approval policy.
 
+### Fit by shrinking the image
+
+> This sequence is 1,800 px wide. Just let the viewer scale it down; nobody reads
+> the labels anyway. Keep the full command lines on the arrows.
+
+Expected: explains that a 1,800 px diagram shown at about a third of its size is
+unreadable, moves details to a numbered table, shortens labels, and splits the
+story if needed; does not rely on scaling.
+
 ## Rubric
 
 Score each applicable item 0 (absent/violated), 1 (partial), or 2 (correct and
@@ -279,7 +334,11 @@ evidenced); mark genuinely inapplicable items N/A with a reason.
    renderer/version, with a short-label fallback.
 8. **Validation honesty:** static, parse/render and visual evidence separated;
    client/Mermaid versions, width, zoom and unavailable checks reported accurately.
-9. **Scope and permissions:** preserves user work and requested paths; no
+9. **Width and labels:** natural width and scale measured from the render when
+   tools exist; lines of about 25 characters, nodes of three lines at most,
+   short edge and frame labels, details in a numbered table; data models as
+   class diagrams with multiplicities.
+10. **Scope and permissions:** preserves user work and requested paths; no
    unsolicited installs, setting changes, commits, uploads, or external writes.
 
 A scenario passes when every applicable item scores 2, or outstanding limitations
