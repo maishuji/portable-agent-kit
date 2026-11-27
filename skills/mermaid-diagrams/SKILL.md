@@ -1,6 +1,6 @@
 ---
 name: mermaid-diagrams
-description: Create, review, and simplify readable, visually balanced Mermaid diagrams for narrow Markdown viewers, especially Zed. Use for C4-style structural flowcharts, interaction sequences, label wrapping decisions, and honest renderer and visual validation.
+description: Create, review, and simplify readable, visually balanced Mermaid diagrams for narrow Markdown viewers, especially Zed. Use for C4-style structural flowcharts, security architecture view selection, lifecycle/cycle layouts, interaction sequences, label wrapping decisions, and honest renderer and visual validation.
 ---
 
 # Readable narrow Mermaid diagrams
@@ -71,6 +71,109 @@ or a universal acceptance threshold. Mermaid layout, viewer scaling, fonts,
 versions, theme, and zoom affect the result. `TB` and a participant count alone
 cannot guarantee width. Inspect the actual renderer at the intended width and
 normal viewing zoom; also check narrower panes when relevant.
+
+## Choose pertinent security architecture views
+
+Keep this guidance in the diagram skill: it selects and communicates views, not
+an entire security-assessment methodology. Compose with a dedicated security or
+threat-modeling workflow when the task requires risk analysis, control selection,
+or security acceptance. A diagram alone is not a completed threat model or proof
+that a system is secure.
+
+Choose the smallest view that answers the audience's question. Do not generate
+all views automatically or claim every cybersecurity architect must use them.
+
+| View | Question and audience | Include | Keep out or show separately |
+| --- | --- | --- | --- |
+| Business context | Why does protection matter, and to whom? Business owners and security stakeholders. | Business purpose, stakeholders, partners, valuable information, obligations and business impact; scope and ownership. | Server internals and implementation detail. This is a business-oriented view, not a formal C4 level. |
+| System context | What is the system, who uses it, and which external systems interact with it? Technical and non-technical readers. | One system in scope, people, external systems, and meaningful interactions; explicit responsibility boundaries. | Internal services, ports, firewall rules, and protocol inventories. Put detailed security flows in a separate view. |
+| Architecture overview | How is the solution organized, and where are relevant controls enforced? Engineering and security reviewers. | A named abstraction level, normally a C4-style container view: major runtime units, stores, dependencies, and relevant identity/control enforcement points. | An undefined mixture of business capabilities, containers, hosts, and methods. Use a separate deployment view for hosts, network placement, or resilience topology. |
+| Security data-flow view | Where does sensitive data move and cross trust boundaries? Security reviewers and threat modelers. | External entities, processes, stores, directed data flows and explicit trust/privilege boundaries; short flow IDs for supporting detail. | A decorative chain of security products or the assumption that network location implies trust. A DFD is not automatically a C4 container diagram. |
+| Security interaction sequence | In what order are identity, permissions or other controls checked? Implementers and reviewers. | One evidenced scenario; relevant participants, control decisions and meaningful denied/error paths. | Unrelated scenarios and a whole system squeezed into one sequence. |
+
+**Resolve ambiguous terms.** If notes say "Bus context diagram", do not silently
+expand it to "business context" or assume an enterprise service bus. Check the
+course/source definition or ask before drawing that view. If business context is
+confirmed, use the first row; if a message/service bus is intended, model its
+producers, consumers, permissions and data flows at a consistent technical level.
+Similarly, give "architecture overview" an explicit scope and level rather than
+treating it as a standardized diagram type.
+
+For security-related requests:
+
+1. Establish purpose, scope, audience and current/proposed state. Identify the
+   information or capability being protected and relevant confidentiality,
+   integrity or availability concerns from evidence, not invented requirements.
+2. Separate system/ownership boundaries from **trust boundaries**. A trust boundary
+   marks a change in trust or privilege assumptions, not simply a team or cloud
+   rectangle. Label both kinds explicitly; an internal network is not inherently
+   trusted. Use named subgraphs and prose rather than color-only boundaries.
+3. For each important flow, record data category, direction, endpoints, identity,
+   authorization and protection assumptions where known. Put protocols and long
+   details in the technical view or an adjacent flow table, not in context labels.
+   Do not put credentials, tokens or confidential payloads into diagram examples.
+4. Locate control enforcement at the responsible participant/boundary; distinguish
+   planned, implemented and verified controls. "TLS", "MFA" or a firewall icon
+   does not establish that the complete flow is protected or vulnerabilities are
+   mitigated. Document unknowns rather than drawing unsupported guarantees.
+5. Keep names and IDs consistent between views. When threat analysis is in scope,
+   link flows/assets to a compact table of threat, proposed mitigation, owner and
+   verification evidence; use an established method such as STRIDE only when
+   relevant. Do not force a risk score or call a diagram a security sign-off.
+6. Review the view when architecture, data flows or trust assumptions change.
+   Preserve narrow layouts, short labels, readable text and explicit notation.
+   A simple view-selection request does not authorize a full threat assessment.
+
+Business/context/overview views explain purpose and structure; data-flow and
+sequence views add the detail needed to reason about particular security paths.
+C4 system landscape is useful for a portfolio of systems with no single system
+as the focus; it is not a synonym for a business context diagram.
+
+## Circular and lifecycle diagrams
+
+For a small conceptual lifecycle where a balanced ring matters more than
+arrowheads, prefer **two undirected paths between shared endpoints** in
+`flowchart TB` (Option A). Use short labels and rounded nodes. This is an
+approximate ring/diamond layout, not a native circular-layout engine.
+
+```mermaid
+flowchart TB
+    a(["Assess"]) --- b(["Plan"])
+    a --- f(["Review"])
+    b --- c(["Design"])
+    f --- e(["Operate"])
+    c --- d(["Implement"])
+    e --- d
+```
+
+State the intended order in adjacent prose: **Assess → Plan → Design → Implement
+→ Operate → Review → Assess**. Explain that undirected links are a layout
+compromise, not bidirectional transitions. For concurrent framework functions,
+state that the loop is illustrative rather than a mandatory execution sequence.
+Do not rely on a clockwise reading: node placement can vary by renderer.
+
+- Preserve the actual stage count. Six nodes allow two equally long paths; for
+  five, use paths A–B–C–D and A–E–D. Unequal paths may be less symmetric. Do not
+  invent a sixth stage or add duplicate/dummy stages solely for balance.
+- This exception to the structural entity budget represents one small lifecycle,
+  not permission to crowd an architecture overview. Split detailed stage behavior
+  into separate views and keep the overview concise.
+- If explicit transition direction is essential, use an ordinary directed view
+  or an authorized SVG alternative. Adding `-->` or `<--` can change ranking and
+  destroy the symmetry; partially directed loops require an explicit explanation
+  and are not the default. Never silently erase direction in a protocol or state
+  machine merely to obtain a prettier shape.
+- Do not retry crossed-node subgraph direction tricks after they fail in the
+  target. Do not assume `block-beta`, circular-layout plugins, or Graphviz code
+  fences render in Zed. They need separate support and preview verification.
+- Evidence: the user preferred Option A in the Zed cybersecurity-notes preview
+  and selected it for the final diagrams. This is user-reported acceptance of
+  that six-node example, not measured geometry, a universal renderer guarantee,
+  or validation of the adapted five-node version. Recheck changed labels/counts.
+
+Source: [Mermaid issue #3228](https://github.com/mermaid-js/mermaid/issues/3228),
+shadowlift's October 29, 2022 undirected-path workaround. Community workaround,
+not an official guarantee of circular flowchart support.
 
 ## Prevent label overflow and overlap
 
@@ -235,6 +338,15 @@ zoom if any, and remaining limitations. Do not guarantee pixel dimensions.
 Research checked on 2026-11-26; upstream syntax documentation is distinct from
 local renderer evidence. Recheck relevant syntax when the target version changes.
 
+- [C4 system context](https://c4model.com/diagrams/system-context): one system,
+  people and external systems; intentionally omits low-level implementation detail.
+- [C4 system landscape](https://c4model.com/diagrams/system-landscape): portfolio
+  scope rather than one focal system; not a business-context specification.
+- [OWASP Threat Modeling](https://owasp.org/www-community/Threat_Modeling): scope,
+  assumptions, threats, mitigations and validation; diagrams are only part of it.
+- [OWASP Threat Modeling Process (historical)](https://owasp.org/www-community/Threat_Modeling_Process):
+  supporting DFD guidance on entities, processes, stores, flows and trust boundaries;
+  historical community guidance, not a mandatory current standard.
 - [Zed v1.30.2 Mermaid theme construction](https://github.com/zed-industries/zed/blob/v1.30.2/crates/markdown/src/mermaid.rs):
   source-reviewed player-palette mapping, not a runtime settings test.
 - [Zed theme overrides](https://zed.dev/docs/themes#theme-overrides): global
