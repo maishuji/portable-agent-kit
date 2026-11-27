@@ -20,6 +20,7 @@ and this project follows [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Moved Zed-specific Mermaid restrictions and observations into a conditionally loaded reference, keeping the core skill viewer-neutral and the lifecycle workaround general.
 - Extended `mermaid-diagrams` with security architecture view selection, trust-boundary and sensitive-flow guidance, and limits on treating diagrams as security assurance.
 - Documented the user-selected undirected-path lifecycle layout in `mermaid-diagrams`, with explicit direction trade-offs and odd-stage-count limitations.
 - Extended `project-planning` with an evidence-based final milestone overview, a handoff template, and an optional repository activation rule.

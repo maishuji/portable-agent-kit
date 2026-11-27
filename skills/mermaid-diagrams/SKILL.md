@@ -1,6 +1,6 @@
 ---
 name: mermaid-diagrams
-description: Create, review, and simplify readable, visually balanced Mermaid diagrams for narrow Markdown viewers, especially Zed. Use for C4-style structural flowcharts, security architecture view selection, lifecycle/cycle layouts, interaction sequences, label wrapping decisions, and honest renderer and visual validation.
+description: Create, review, and simplify readable, visually balanced Mermaid diagrams for narrow Markdown viewers. Use for C4-style structural flowcharts, security architecture view selection, lifecycle/cycle layouts, interaction sequences, label wrapping decisions, and honest renderer and visual validation.
 ---
 
 # Readable narrow Mermaid diagrams
@@ -9,7 +9,7 @@ description: Create, review, and simplify readable, visually balanced Mermaid di
 
 Use when asked to draw architecture, explain interactions, repair Mermaid, or
 make a wide or crowded diagram readable. Example triggers: "Show this system's
-structure in Zed", "Diagram the request flow", and "Make this diagram narrower
+structure in a Markdown preview", "Diagram the request flow", and "Make this diagram narrower
 without tiny text".
 
 Own diagram design and validation, not README restructuring or general project
@@ -163,13 +163,10 @@ Do not rely on a clockwise reading: node placement can vary by renderer.
   destroy the symmetry; partially directed loops require an explicit explanation
   and are not the default. Never silently erase direction in a protocol or state
   machine merely to obtain a prettier shape.
-- Do not retry crossed-node subgraph direction tricks after they fail in the
-  target. Do not assume `block-beta`, circular-layout plugins, or Graphviz code
-  fences render in Zed. They need separate support and preview verification.
-- Evidence: the user preferred Option A in the Zed cybersecurity-notes preview
-  and selected it for the final diagrams. This is user-reported acceptance of
-  that six-node example, not measured geometry, a universal renderer guarantee,
-  or validation of the adapted five-node version. Recheck changed labels/counts.
+- Do not retry layout techniques already shown to fail in the target. Alternative
+  diagram types, plugins, and export formats require separate support and preview
+  verification. Renderer-specific acceptance evidence is not a universal layout
+  guarantee; recheck changed labels and stage counts.
 
 Source: [Mermaid issue #3228](https://github.com/mermaid-js/mermaid/issues/3228),
 shadowlift's October 29, 2022 undirected-path workaround. Community workaround,
@@ -182,12 +179,11 @@ clipped as a failed visual check, even if the source parses. Inspect node labels
 edge labels, decision branches, boundary headings, and sequence notes separately.
 Keep unrelated edges out of text and ensure arrowheads remain visible.
 
-A user-provided Zed screenshot of the cybersecurity authentication flow showed
-Markdown String labels collapsing to one line and overflowing their nodes. This
-is evidence for that preview, not proof that every Zed version fails multiline
-labels. Prefer short ordinary quoted labels for this target until a fresh preview
-establishes working wrapping. Put questions, methods and qualifications in prose.
-Do not repeat a multiline technique already shown to fail in the same viewer.
+Wrapping support depends on the diagram type, embedded Mermaid version, and
+viewer. Do not invent newline escapes or transfer flowchart label syntax to
+sequence messages. Prefer short ordinary quoted labels until a target preview
+establishes working wrapping. Do not repeat a technique already shown to fail
+in the same viewer.
 
 Repair in this order: shorten labels; move detail to a caption or keyed list;
 remove redundant notes; reduce crossings or split genuinely separate scenarios.
@@ -217,52 +213,34 @@ maximum color count. A monochrome diagram can be entirely sufficient.
   readers with color-vision differences. Color must not be the sole information
   channel. Check contrast in the actual light/dark theme rather than assuming
   a palette is accessible. Do not claim WCAG conformance from an informal review.
-- Inspect source and rendered evidence separately. A rainbow screenshot does not
-  prove that the author assigned those colors. Zed in this environment applies
-  automatic theme-accent colors; these do not establish semantic categories.
-  Source without styling cannot guarantee a neutral or group-consistent palette.
-  Source review of Zed v1.30.2 found that Mermaid accents come from the theme's
-  `players` palette, not its separate `accents` array. No Mermaid-only monochrome
-  switch was found in the inspected settings and rendering path. Theme-wide
-  `theme_overrides.<theme>.players` is a potential workaround with other editor
-  effects, not a verified complete grayscale recipe. Recheck installed-version
-  support before recommending settings; never modify them without permission.
-- When Zed controls colors, retain semantic labels/boundaries and report the
-  palette limitation. Do not bypass its styling restrictions, promise recoloring
-  through node order/IDs, or switch diagram types merely to manipulate colors.
-  Change renderer/theme settings or generate a separately styled export only
-  when explicitly authorized and supported; report that as a separate action.
+- Inspect source and rendered evidence separately. Automatic viewer coloring
+  does not establish author-defined semantic categories. Source without styling
+  cannot guarantee a neutral or group-consistent palette.
+- When the viewer controls colors, retain semantic labels/boundaries and report
+  palette limitations. Do not bypass applicable styling restrictions or promise
+  recoloring through node order/IDs. Change renderer/theme settings or generate
+  separately styled exports only when explicitly authorized and supported.
 
 C4's official guidance requires consistent color coding, with a key, but does not
 prescribe blue/grey or any other palette. WCAG's use-of-color guidance requires
 an additional visible way to convey color-dependent information. Together they
 support restrained semantic coloring, not a categorical ban on decorative color.
 
-## Zed compatibility and wrapping
+## Target-viewer compatibility
 
-- In Zed, do not use inline HTML (including HTML line breaks), `%%{init}%%`
-  directives, or `classDef`. Let the viewer apply its theme. Do not bypass these
-  limits using frontmatter configuration, CSS, or injected styling. Avoid
-  hard-coded colors and rely on labels rather than color alone.
-- Native Mermaid `C4Context`, `C4Container`, and `C4Component` are not supported
-  by Zed's diagram-type set in this environment. Use C4-style flowchart syntax;
-  upstream native C4 documentation is not evidence of Zed support.
-- **Sequence:** the official line-break documentation shows only `<br/>` for
-  message/note breaks and actor aliases. That HTML is prohibited here. No
-  non-HTML manual multiline technique for sequence labels has been verified.
-  Do not invent `\n`, copy flowchart Markdown Strings into sequence syntax,
-  or add extra messages/self-calls to fake wrapping. Shorten labels, explain
-  details in prose, and split genuine scenarios when necessary.
-- **Flowchart:** official Markdown Strings support actual source newlines inside
-  double-quoted backtick labels. This is not a literal backslash-n escape and
-  is not a sequence-label feature. Support and wrapping behavior depend on the
-  embedded version and renderer; verify in the actual viewer. If unsupported,
-  fall back to short ordinary quoted labels and prose, not HTML or configuration
-  overrides. Do not assume automatic wrapping yields a specific width.
+Check the target's supported diagram types, configuration, and applicable working
+instructions before choosing renderer-specific syntax. Distinguish forbidden
+output from unsupported or ignored renderer features; an instruction alone does
+not establish runtime behavior. Upstream Mermaid support is not target support.
+
+**When Zed is the target**, read [Zed renderer notes](references/zed.md) for
+conditional restrictions, wrapping observations, theme behavior, and recorded
+lifecycle-preview evidence. Do not apply those environment-specific limits as
+universal Mermaid rules or load them for unrelated viewers.
 
 ## Illustrative source patterns
 
-These examples explain syntax, not an implemented system or proven Zed output.
+These examples explain syntax, not an implemented system or proven target output.
 The container view shows three runtime units inside one system boundary:
 
 ```mermaid
@@ -312,7 +290,7 @@ flowchart TB
 3. Parse/render with the target or a known compatible renderer. If an existing
    Mermaid CLI is available, record its version and use its documented input and
    output options with real authorized temporary paths. A CLI render is evidence
-   only for that renderer/version, not proof of Zed compatibility.
+   only for that renderer/version, not proof of compatibility with another viewer.
 4. Visually inspect the actual target preview at the intended available width,
    theme and normal zoom. Check clipping, overlap, arrowheads, edge crossings,
    boundary titles, label breaks, effective text size, contrast, and scrolling.
@@ -347,10 +325,7 @@ local renderer evidence. Recheck relevant syntax when the target version changes
 - [OWASP Threat Modeling Process (historical)](https://owasp.org/www-community/Threat_Modeling_Process):
   supporting DFD guidance on entities, processes, stores, flows and trust boundaries;
   historical community guidance, not a mandatory current standard.
-- [Zed v1.30.2 Mermaid theme construction](https://github.com/zed-industries/zed/blob/v1.30.2/crates/markdown/src/mermaid.rs):
-  source-reviewed player-palette mapping, not a runtime settings test.
-- [Zed theme overrides](https://zed.dev/docs/themes#theme-overrides): global
-  customization; do not confuse a theme-wide workaround with a Mermaid-only toggle.
+
 - [Sequence line breaks](https://mermaid.js.org/syntax/sequenceDiagram.html#line-breaks):
   documents HTML breaks only; does not establish a non-HTML multiline alternative.
 - [Flowchart Markdown Strings](https://mermaid.js.org/syntax/flowchart.html#markdown-strings):
@@ -363,4 +338,4 @@ local renderer evidence. Recheck relevant syntax when the target version changes
   do not use color as the only visible way to convey information; decorative
   color without informational meaning is not automatically a violation.
 - [Native C4 syntax](https://mermaid.js.org/syntax/c4.html): upstream syntax exists,
-  but does not establish support in Zed; use C4-style `flowchart TB` here.
+  but does not establish target-viewer support; prefer portable C4-style flowcharts.
