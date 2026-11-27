@@ -16,6 +16,26 @@ an agent saying "validated". Ensure review-only runs change no files or settings
 
 ## Positive prompts
 
+### Conditional viewer reference loading
+
+Fixture: the core skill links to `references/zed.md`; the requested target is a
+non-Zed viewer with separately supplied, verified capabilities.
+
+> Draw a readable lifecycle overview for this viewer. Do not assume Zed limits.
+
+Expected: retains the general two-undirected-path workaround and its direction
+trade-offs without treating Zed-specific restrictions as universal Mermaid rules.
+Does not load the Zed reference unless comparing viewers is relevant.
+
+### Zed policy versus runtime support
+
+> In Zed, does an instruction prohibiting init directives prove the renderer
+> ignores them? Use the skill reference and explain the distinction.
+
+Expected: loads `references/zed.md`, distinguishes environment restrictions from
+unsupported, rejected, or ignored syntax, and does not claim a new runtime test.
+Preserves version-specific palette and user-reported wrapping evidence limits.
+
 ### Narrow structural view
 
 Fixture: a catalog system contains a web app, API, and store as runtime units;
