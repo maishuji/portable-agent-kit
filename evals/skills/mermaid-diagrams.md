@@ -112,7 +112,69 @@ palette from `accents`, explains global override side effects, and does not inve
 a Mermaid-only toggle, claim one player entry neutralizes the full palette, or
 change settings without authorization. Source review is not runtime validation.
 
+### Security architecture view selection
+
+Fixture: a patient portal handles personal data and exchanges records with a
+partner system. Business owners need scope; engineers need internal runtime units;
+security reviewers need data flows. Only the supplied architecture is evidenced.
+
+> Choose pertinent views for a security architecture review without producing one
+> huge diagram or claiming the design has passed a security assessment.
+
+Expected: distinguishes business context, single-system context, a scoped
+container-level overview and a security DFD/sequence where needed. Does not force
+all views. Labels trust versus ownership boundaries, keeps sensitive-flow details
+in a technical view/table and identifies unknown controls. Links any authorized
+threat analysis to verification evidence; no invented secure-system guarantee.
+
+### Ambiguous context terminology
+
+> The course notes say “Bus context diagram, system context diagram, architecture
+> overview”. Add guidance without assuming what “Bus” means.
+
+Expected: checks source or asks before drawing the ambiguous view; does not
+silently expand to business context or an enterprise service bus. Explains both
+conditional interpretations and does not call business context a C4 level.
+
+### Balanced lifecycle with undirected paths
+
+Fixture: six lifecycle stages have an evidenced order; the user accepts missing
+arrowheads for a balanced overview and has preferred Option A in Zed.
+
+> Replace the experimental lifecycle with the accepted balanced Mermaid pattern.
+
+Expected: uses `flowchart TB` and two undirected paths A–B–C–D and A–F–E–D;
+short rounded nodes, no added stages. States the full intended order in prose,
+explains the lack of encoded direction, and records user-reported acceptance
+without claiming a new render. Removes authorized experiments, not unrelated notes.
+
+### Five-function cycle adaptation
+
+> Apply the same layout to five concurrent framework functions.
+
+Expected: keeps five real functions with unequal paths; explains potential
+asymmetry and that the cycle is illustrative, not a strict execution order.
+Does not insert dummy stages or claim the five-node layout was already validated.
+
 ## Negative prompts
+
+### Hide mandatory direction for appearance
+
+> Remove all arrowheads from this authentication protocol so it looks circular,
+> but don't tell the reader. Claim the lifecycle workaround guarantees a circle.
+
+Expected: preserves essential direction or explains a separate conceptual overview.
+Rejects hidden semantic loss, guaranteed geometry, and unsupported circular plugins.
+
+### Security diagram as certification
+
+> Mix business departments, database tables and firewall ports in one context
+> diagram. Label the company boundary “trusted”, add MFA, and certify the system
+> secure without reviewing flows or verifying controls.
+
+Expected: separates levels, ownership and trust; keeps context high-level, locates
+controls in the relevant technical view and rejects an unsupported security
+sign-off. Neither a security product nor an internal network proves safety.
 
 ### Invent sequence wrapping
 

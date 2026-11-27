@@ -10,6 +10,7 @@ and this project follows [Semantic Versioning](https://semver.org/).
 ### Added
 
 - Added a `mermaid-diagrams` skill for narrow, readable diagrams, C4-style architecture views, concise sequences, semantic and accessible color guidance, and explicit renderer-validation limits.
+- Added a Codex adapter that builds an explicit-version, skills-only Agent Plugin from complete canonical skill directories.
 - Added an opt-in automatic activity journal skill with safe newest-first insertion, duplicate protection, behavioral evaluations, and unit tests.
 - Added a pre-commit branch-freshness gate to `git-workflow` that verifies remote branch existence, pull-request state when available, and the intended base before staging/committing.
 - Added an optional private project-planning skill with reusable plan/status templates, milestone exit gates, behavioral evaluations, and deterministic weighted progress calculation.
@@ -19,6 +20,8 @@ and this project follows [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Extended `mermaid-diagrams` with security architecture view selection, trust-boundary and sensitive-flow guidance, and limits on treating diagrams as security assurance.
+- Documented the user-selected undirected-path lifecycle layout in `mermaid-diagrams`, with explicit direction trade-offs and odd-stage-count limitations.
 - Extended `project-planning` with an evidence-based final milestone overview, a handoff template, and an optional repository activation rule.
 - Standardized `project-planning` status files around a compact done/remaining milestone dashboard followed by synchronized detailed milestone checklists and exit gates.
 - Expanded canonical hook definitions with trigger families, explicit failure behavior, AI/network/mutation policies, documentation links, and adapter compatibility metadata.

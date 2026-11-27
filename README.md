@@ -75,7 +75,7 @@ The repository validator is a fast structural integrity gate. It does not run ag
 - [`skills/`](skills/) contains the canonical `SKILL.md` workflows.
 - [`agents/`](agents/) contains neutral Markdown agent profiles.
 - [`shared/`](shared/) contains principles, mandatory policies, boundaries, and references shared by both.
-- [`adapters/`](adapters/) contains optional provider-specific integration guidance, including [Zed](adapters/zed/README.md).
+- [`adapters/`](adapters/) contains optional provider-specific integrations, including [Codex skill-plugin packaging](adapters/codex/README.md) and [Zed](adapters/zed/README.md).
 - [`hooks/`](hooks/) contains canonical opt-in hook definitions and deterministic dispatchers; [hook architecture, setup, and security](docs/hooks.md) links to the human guides and [generated factual catalog](docs/generated/hooks-catalog.md).
 - [`evals/`](evals/) contains prompts, tasks, and rubrics for behavior checks.
 - [`docs/catalog.md`](docs/catalog.md) indexes the collection.
