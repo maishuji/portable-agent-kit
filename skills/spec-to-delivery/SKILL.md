@@ -1,6 +1,6 @@
 ---
 name: spec-to-delivery
-description: Turn an approved feature specification into bounded, evidence-based implementation and independent review. Use when a user asks to plan and deliver a feature from a spec; preserve owner authority over scope and approval.
+description: Turn an approved feature spec into scoped work and independent review.
 disable-model-invocation: true
 ---
 
