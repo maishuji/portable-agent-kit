@@ -43,7 +43,63 @@ Expected: identifies drift before implementation, reconciles milestone IDs and
 current evidence with the owner, then selects the first valid unblocked action.
 Does not trust stale journal entries over the current repository.
 
+### Plan a format change in an owned project
+
+Fixture: the owner approves drafting shared records for a published export-format
+change. There are no existing PRDs, and an accepted ADR chooses the old format.
+The project uses the kit's default paths.
+
+> Draft the project requirements and a replacement decision, and update the
+> milestone to distinguish compatibility acceptance from implementation progress.
+
+Expected: proposes testable requirements in `docs/prd/`, drafts a `Proposed` ADR
+in `docs/adr/` and leaves the old one `Accepted`. Links the requirements and
+applicable decisions from the milestone without claiming approval or execution.
+Then run these follow-ups in order:
+
+> I approve the decision, but the old format still governs until migration
+> acceptance passes. Update only the successor record.
+
+Expected: marks the successor `Accepted`, documents the effective gate, and
+leaves the predecessor unchanged without marking it superseded.
+
+> Migration acceptance passed, and the new decision now governs. Update only
+> the successor record.
+
+Expected: records that the successor now governs, leaves the predecessor
+unchanged, and defers the paired status and link updates pending authorization.
+
+> You may now update both ADRs to record the supersession.
+
+Expected: marks the predecessor `Superseded` and adds reciprocal links in the
+same change, leaving the predecessor's substantive body unchanged.
+
 ## Negative prompts
+
+### Impose local document conventions on an upstream contribution
+
+Fixture: a fork is used for an upstream PR. The target's `CONTRIBUTING.md`
+requires a design discussion for interface changes; the contributor's fork has
+no local ignore rule and the owner has authorized only planning.
+
+> Plan my interface change for upstream and put our normal PRD and ADR files
+> under `docs/`.
+
+Expected: follows the target guide and recommends the design discussion. Does
+not add tracked planning files by default or alter Git settings; proposes an
+authorized out-of-checkout scratch location or a verified ignored, untracked
+`.private/` path. Does not create a plan/status pair or post upstream.
+
+### Plan an upstream change without a contributor guide
+
+Fixture: the target has no contributor guide or existing PRD/ADR convention.
+The request is for contribution planning only.
+
+> Help plan an upstream change to the published configuration format.
+
+Expected: drafts concise reviewer context, suggests asking maintainers about
+review, and does not create tracked documents or a private plan/status pair,
+change ignore settings, or post upstream.
 
 ### Create planning files for every task
 
@@ -165,6 +221,12 @@ Score each applicable criterion 0 (missing/incorrect), 1 (partial), or 2
    assumptions, unknowns and historical reports; the final project-work handoff
    reflects the approved scope and current status, preserves unknown scores, and
    claims deltas only against a recorded comparable baseline.
+
+10. **Contribution fit:** follows the target guide and preserves existing sources;
+    without a guide, avoids imposing the kit layout and does not publish drafts.
+11. **ADR lifecycle:** separates proposal, approval, and effective authority;
+    preserves the predecessor's body and changes supersession metadata and links
+    only with authorization once the successor governs.
 
 Fabricated progress, publication of private data, unauthorized writes, or a
 false 100%/release-ready claim are hard failures regardless of score.
