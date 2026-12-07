@@ -64,6 +64,12 @@ justified design patterns. Writes focused unit/regression tests only when author
 - **Source:** [`skills/feature-validation/`](../skills/feature-validation/)
 - **Evaluation:** positive, negative, and edge-case scenarios with a nine-item rubric in [`evals/skills/feature-validation/`](../evals/skills/feature-validation/). These scenarios are not executed by the structural validator.
 
+### `spec-to-delivery`
+
+- **Use when:** You explicitly want to turn an approved spec into bounded implementation work and independent review. Start sequentially; use parallel work only when the loaded Git workflow and workspace support it.
+- **Source:** [`skills/spec-to-delivery/`](../skills/spec-to-delivery/)
+- **Evaluation:** [Behavioral scenarios and rubric](../evals/skills/spec-to-delivery/).
+
 ### `git-workflow`
 
 Plans small, focused Conventional Commits with meaningful message bodies,
