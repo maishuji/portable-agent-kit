@@ -51,8 +51,10 @@ update the project plan authorizes only those local planning files unless the
 user says otherwise. It does not authorize implementation, package installation,
 hardware operations, Git staging/commits, or external writes. Confirm `.private/`
 is ignored before writing sensitive or local-only context; if it is tracked or
-not ignored, stop and ask where private planning should live. Never put secrets,
-credentials, private keys, or unnecessary personal data in either file.
+not ignored, stop and ask where private planning should live. Do not change
+ignore settings or write requirements or decision records without authorization.
+Never put secrets, credentials, private keys, or unnecessary personal data in
+planning artifacts.
 
 ## Source-of-truth contract
 
@@ -89,7 +91,39 @@ security/safety boundaries, and the owner's priority. Separate confirmed facts,
 owner decisions, proposals, and unknowns. Ask only questions that materially
 change scope, sequence, or architecture.
 
-### 2. Build or revise `.private/plan.md`
+### 2. Identify requirements and significant architecture decisions
+
+On initial planning or a material revision, identify the authoritative
+requirements source and check whether any significant architecture choice needs
+an Architecture Decision Record (ADR). Reuse existing issues, specs, and
+records; link the relevant requirements and decisions from the affected
+milestones and exit gates. Do not create files just to satisfy the check, or
+reopen scope on a status-only refresh unless evidence reveals drift.
+
+Read the **target** repository's contributor guide (`CONTRIBUTING.md` or the
+guide linked from the README), if present, plus relevant templates and existing
+conventions. The upstream process governs an upstream PR even if the user owns
+the fork. With no upstream convention, draft reviewer context for the issue or
+PR and suggest asking maintainers how to propose substantial changes. Do not post
+without separate external-write confirmation. Do not add tracked records by
+default. For contribution-only planning, stop at the response or authorized
+scratch notes outside the checkout or in a verified ignored, untracked
+`.private/` directory. Skip the plan/status workflow below unless the user
+separately requests project-level tracking.
+
+For projects the owner governs, default to `docs/prd/<scope>.md` for an
+authorized shared standalone Product Requirements Document (PRD) and
+`docs/adr/NNNN-<decision>.md` for an authorized shared decision record, unless
+the project already has a convention. Small scopes can use inline requirements.
+Record significant choices affecting durable interfaces, data formats, security
+boundaries, deployment, or costly migrations, not routine implementation
+choices. Do not invent decisions or claim approval. Use the [PRD template](templates/prd.md)
+and the [ADR template and lifecycle](templates/adr.md) only when needed. For
+full replacement, preserve the accepted record's substantive content. With
+permission to edit both records, mark the predecessor `Superseded` and add
+reciprocal links only when the replacement becomes authoritative.
+
+### 3. Build or revise `.private/plan.md`
 
 Copy/adapt `templates/plan.md`. Define a small number of outcome-oriented
 milestones in dependency order. Each milestone must include:
@@ -103,10 +137,10 @@ milestones in dependency order. Each milestone must include:
 Do not use "code written" or "tests added" as the only exit gate when integration,
 migration, usability, security, hardware, or operational acceptance matters.
 Mark deferred work explicitly. Review the proposed plan with the owner before
-representing it as approved. Record significant scope/architecture decisions,
-but keep command transcripts and transient progress out of the plan.
+representing it as approved. Link to authoritative requirements and decisions;
+keep command transcripts and transient progress out of the plan.
 
-### 3. Initialize or reconcile `.private/status.md`
+### 4. Initialize or reconcile `.private/status.md`
 
 Copy/adapt `templates/status.md`. Its current dashboard must correspond to the
 plan's current milestone IDs and exit gates. Record:
@@ -138,7 +172,7 @@ When status and plan disagree, do not silently choose one. Inspect code/evidence
 identify the drift, and reconcile both with the owner. Historical entries do not
 define current remaining work; keep a clear current dashboard before the journal.
 
-### 4. Use percentages only under an explicit rule
+### 5. Use percentages only under an explicit rule
 
 Percentages are optional. Milestone exit gates and evidence remain authoritative.
 If used, define a coarse rubric, for example:
@@ -163,7 +197,7 @@ overall number that contradicts the milestone scores. Re-run the calculation
 whenever a score or weight changes. `100%` is forbidden while any required exit
 gate remains open, regardless of how much effort was spent.
 
-### 5. Update status after meaningful project changes
+### 6. Update status after meaningful project changes
 
 After an implemented feature or investigation, first validate what actually
 changed. Then update the affected dashboard row and matching detailed milestone
@@ -182,7 +216,7 @@ If the status becomes difficult to scan, move old journal entries to a dated
 `.private/status-archive-YYYY-MM-DD.md` and link it. Keep one current dashboard;
 do not let the archive become a second current source.
 
-### 6. Resume sequentially and report honestly
+### 7. Resume sequentially and report honestly
 
 When resuming work, read the plan first for intent and the status second for
 current evidence. Verify the top next action still matches repository reality
@@ -190,7 +224,7 @@ before implementing it. If blocked, record the blocker and choose only another
 unblocked task that respects dependencies; do not skip a safety or compatibility
 gate merely to increase progress.
 
-### 7. End meaningful project work with a milestone overview
+### 8. End meaningful project work with a milestone overview
 
 Use `templates/handoff.md` for the final response after work that advances or
 materially reassesses the project. Include the usual changes, validation, and
