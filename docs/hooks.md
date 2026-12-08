@@ -2,6 +2,9 @@
 
 Project hooks are optional executable integrations, not Agent Skills. They provide fast local feedback by running deterministic scripts or tools that a target project already uses. They do not replace CI, hosted repository rules, or human review.
 
+For parallel work, the [worktree inventory](worktree-inventory.md) is a standalone
+read-only check, not an installed lifecycle hook.
+
 ## Architecture
 
 Each hook has one canonical definition under [`hooks/definitions/`](../hooks/definitions/). The definition records its stable name and ID, trigger, failure behavior, execution constraints, documentation, and supported provider adapters. [`scripts/hook_registry.py`](../scripts/hook_registry.py) is the shared discovery and validation layer used by the installer, repository validator, CLI inspection, and generated catalog.
