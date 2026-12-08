@@ -20,6 +20,7 @@ and this project follows [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Extended `git-workflow` with an opt-in parallel PR workflow, independent review, serialized integration, and safe worktree cleanup guidance.
 - Extended `mermaid-diagrams` with a width budget measured from the rendered SVG, concrete label and layout limits, `autonumber` with a detail table for sequences, data models as UML class diagrams with multiplicities, numbered rings with an explicit stage split, and renderer-version pinning.
 - Moved Zed-specific Mermaid restrictions and observations into a conditionally loaded reference, keeping the core skill viewer-neutral and the lifecycle workaround general.
 - Extended `mermaid-diagrams` with security architecture view selection, trust-boundary and sensitive-flow guidance, and limits on treating diagrams as security assurance.
