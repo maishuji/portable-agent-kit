@@ -155,6 +155,16 @@ ratings, and explicit limits on pronunciation and learning-effectiveness claims.
 - **Source:** [`skills/mnemonic-evaluator/`](../skills/mnemonic-evaluator/)
 - **Evaluation:** twelve synthetic positive, negative, and edge-case scenarios with a review rubric in [`evals/skills/mnemonic-evaluator/`](../evals/skills/mnemonic-evaluator/). Behavioral execution and learner effectiveness have not been established by structural validation.
 
+## Creative writing skills
+
+### `story-structuring`
+
+- **Use when:** Developing a fictional world, character backstory, or plot, or adapting a story for games or audio.
+- **Do not use when:** You only need copyediting or want an existing story rewritten without reviewing the proposed changes.
+- **Required capabilities:** `read-only` for reviewing material; authorized `file-editing` for updating the writing workspace.
+- **Source:** [`skills/story-structuring/`](../skills/story-structuring/)
+- **Evaluation:** [Behavioral scenarios and rubric](../evals/skills/story-structuring/).
+
 ## Dreamcast/KOS skills
 
 - [`kos-build-environment/`](../skills/kos-build-environment/) — KOS toolchains, `environ.sh`, Makefiles, and build failures. Evaluation: [`evals/skills/kos-build-environment/`](../evals/skills/kos-build-environment/).
