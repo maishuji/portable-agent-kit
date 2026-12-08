@@ -9,6 +9,7 @@ and this project follows [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Added `story-structuring` for fictional worlds, characters, and plots, with a reusable workspace template and behavioral evaluation scenarios.
 - Added a `mermaid-diagrams` skill for narrow, readable diagrams, C4-style architecture views, concise sequences, semantic and accessible color guidance, and explicit renderer-validation limits.
 - Added a Codex adapter that builds an explicit-version, skills-only Agent Plugin from complete canonical skill directories.
 - Added an opt-in automatic activity journal skill with safe newest-first insertion, duplicate protection, behavioral evaluations, and unit tests.
