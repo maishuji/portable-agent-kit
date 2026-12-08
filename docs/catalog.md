@@ -77,11 +77,11 @@ verified repository-local identity, and no co-author or assistant attribution.
 Checks that the working branch and intended base are still current before staging
 and committing, and never commits directly on protected `main` or `dev` branches.
 
-- **Use when:** implementing incremental work, organizing a diff, or preparing and creating commits.
-- **Do not use when:** publishing releases or rewriting history; loading the skill does not authorize commits or pushes.
+- **Use when:** implementing incremental work, preparing commits, or coordinating authorized parallel worktrees, reviewed PRs and integration.
+- **Do not use when:** publishing releases or rewriting history without authorization; loading the skill does not authorize commits, PR mutations or pushes.
 - **Required capabilities:** `read-only`, bounded `code-execution`, and authorized `file-editing` for implementation, staging, or local commits. External writes require separate confirmation.
 - **Source:** [`skills/git-workflow/`](../skills/git-workflow/)
-- **Evaluation:** positive, negative, and edge-case scenarios with an eleven-item rubric in [`evals/skills/git-workflow/`](../evals/skills/git-workflow/), including protected-branch approval, branch freshness, and pre-commit message review. Behavioral scenarios are not run by the structural validator.
+- **Evaluation:** positive, negative, and edge-case scenarios with a fourteen-item rubric in [`evals/skills/git-workflow/`](../evals/skills/git-workflow/), including protected-branch approval, branch freshness, exact message review, pinned specialist PR review, sibling rebases and worktree cleanup. Behavioral scenarios are not run by the structural validator.
 
 ### `project-planning`
 
