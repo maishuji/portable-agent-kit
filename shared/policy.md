@@ -10,6 +10,24 @@ repository.
 - `shared/tool-boundaries.md` defines abstract capabilities and permission
   boundaries.
 
+## Repository-scoped authorization
+
+- Bind the owner’s authorization to one logical repository and the operations
+  explicitly permitted. For local Git work, verify the expected repository using
+  the resolved worktree root and Git common directory. Before writing, verify
+  the actual target, including resolved paths and any remote destination. Stop
+  if the target or repository identity is ambiguous or outside scope.
+- The coordinator may assign or reassign verified linked worktrees of that
+  repository without another owner confirmation when the required setup and
+  work operations are already authorized. Each delegate stays within their
+  assigned write paths and operations. A separate clone, fork, submodule, or
+  nested or sibling repository does not inherit the authorization.
+- Bind validation to the repository, exact candidate (base/head or frozen
+  diff), and relevant test conditions. Evidence can be reused across linked
+  worktrees only if those match. It does not validate another repository or
+  the combination of independently tested changes, or grant permission to act.
+- This scope does not override the separate external-write approval below.
+
 ## External write approval
 
 Agents must not perform external writes by default. An external write is any

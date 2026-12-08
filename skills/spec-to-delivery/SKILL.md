@@ -47,7 +47,9 @@ owner; do not convert an assumption into acceptance criteria.
 4. **Implement sequentially.** Work only inside the agreed write boundary. Validate
    each meaningful step with the smallest safe relevant checks. Record actual
    commands/results and distinguish tests run from checks proposed. Preserve
-   unrelated user work. If evidence becomes stale, requirements conflict, scope
+   unrelated user work. Follow `shared/policy.md`: keep delegated writes in the
+   authorized repository and assigned scope. If evidence becomes stale,
+   requirements conflict, scope
    must expand, or a decision is needed, stop the affected work and return the
    question or spec change to the owner.
 5. **Freeze the review target.** Identify the exact base and head revisions for
