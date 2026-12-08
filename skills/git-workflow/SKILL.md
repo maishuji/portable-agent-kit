@@ -1,6 +1,6 @@
 ---
 name: git-workflow
-description: Plan and create small, focused Git commits using Conventional Commits, meaningful message bodies, and repository-local identity. Verify feature-branch and base freshness before committing; never commit directly on protected main or dev branches or add assistant attribution. Use when implementing work incrementally, organizing a diff, or preparing commits.
+description: Plan focused Conventional Commits and, when authorized, coordinate parallel worktrees, specialist PR review, checked rebase merges, base refreshes and safe cleanup. Verify local identity and branch freshness; preserve protected main/dev branches, review evidence and explicit remote-write approvals.
 ---
 
 # Git workflow
@@ -9,13 +9,16 @@ description: Plan and create small, focused Git commits using Conventional Commi
 
 Use this skill for everyday development when the user wants a step-by-step
 implementation plan, a reviewable commit sequence, or help preparing and
-creating commits.
+creating commits. For authorized parallel delivery, also coordinate worker
+worktrees, PRs, independent specialist review and serialized integration.
 
 Trigger examples:
 
 - "Implement this feature in small, targeted commits."
 - "Split these changes into logical commits."
 - "Review my diff and prepare Conventional Commit messages."
+- "Split independent tasks across worktrees, open reviewed PRs and integrate them."
+- "Refresh main after a merge, rebase active features and clean completed worktrees."
 
 ## Non-goals
 
@@ -32,7 +35,9 @@ existing working-tree and index state, local Git identity, and available checks.
 
 Outputs: an ordered plan, one coherent change per step, validation evidence,
 Conventional Commit messages, and a final summary. Include commit hashes only
-when commits were actually created; otherwise provide proposed messages.
+when commits were actually created; otherwise provide proposed messages. In PR
+mode also report observed PR state, reviewed/tested head and base SHAs, sibling
+branch freshness and worktree disposition.
 
 ## Side effects and permissions
 
@@ -62,6 +67,29 @@ when commits were actually created; otherwise provide proposed messages.
   ls-remote` or refreshing a base with `git fetch`) require permitted network
   access and bounded `code-execution`, but are not remote writes. Permission to
   commit is not permission to push.
+- An explicit bounded delegation may authorize the named local branch/worktree,
+  commit and refresh/rebase/cleanup sequence without asking at each local step.
+  Record its scope and owners first; ambiguity or new destructive scope requires
+  clarification. It never replaces shared policy's immediate external-write
+  confirmation for pushing, opening/reviewing/merging PRs or remote deletion.
+
+## Optional parallel PR lifecycle
+
+For this mode, **read [Parallel worktrees and reviewed PR integration](references/parallel-integration.md)**
+before assigning workers or changing topology. One worker owns one feature
+branch/worktree and bounded write scope; one coordinator owns the integration
+lease. Parallelize implementation, not manipulation of shared base refs or
+simultaneous merges. Pause workers before rebasing their branches.
+
+Complete the local commit checks below, then follow that reference to publish a
+PR, commission a separate specialist agent to review its exact head/base, fix
+findings, and rerun checks. Merge only with fresh passing evidence, required host
+approvals and final confirmation. Prefer the host's rebase-and-merge operation
+when allowed; never bypass policy or pretend agent review is a human approval.
+Refresh the local base by fast-forward after each merge, rebase only authorized
+active siblings, invalidate their old tests/reviews, and remove only completed,
+clean, owned worktrees. Missing tools or permission leaves a precise handoff,
+not an invented completion. There is no new background fetch/merge daemon.
 
 ## Step-by-step method
 
@@ -91,7 +119,8 @@ If the branch is detached, or ownership of existing changes is unclear, resolve
 that ambiguity before committing. If the branch name is exactly `main` or `dev`,
 stop before staging. Propose a descriptive, unused feature branch based on the
 current branch and show its name, scope, and `git switch -c <branch-name>`
-command. Ask the user for explicit approval before creating or switching to it.
+command. Obtain explicit approval before creating or switching to it (a named,
+bounded parallel-work delegation can already provide this approval).
 Once approved, verify the current branch and worktree again, run the approved
 branch command, confirm the new branch is checked out, then continue with identity
 checks and the ordinary workflow. Preserve all existing changes; if branch
@@ -120,7 +149,9 @@ available. A remote branch's existence alone does not prove its PR remains open.
 Refresh the intended base from the configured remote before deciding that the
 branch is current, if remote reads are allowed. A bounded `git fetch --no-tags
 <remote> <base-branch>` obtains fresh commit objects and `FETCH_HEAD`; it does
-not update the working tree or merge/rebase the current branch. Use the fetched
+not update the working tree or merge/rebase the current branch. In parallel
+work, the coordinator must immediately resolve and record the full base SHA;
+`FETCH_HEAD` is shared mutable state, not a durable target. Use the fetched
 base to determine whether the current branch is already contained in the base
 (merged), whether the base is an ancestor of the current branch (based on the
 current base), or whether the histories have diverged/the branch is behind.
@@ -141,7 +172,8 @@ Apply these decisions:
 - **Base is not an ancestor of the feature branch:** the branch is behind or
   diverged from the current base. Stop before the commit. Explain the evidence
   and ask whether to update it; do not pull, merge, or rebase without explicit
-  authorization.
+  authorization. If a bounded refresh was already authorized, pause/acknowledge
+  its owner and follow the parallel reference before resuming the commit gates.
 - **Remote cannot be queried or authentication/network access is unavailable:**
   say branch freshness is unverified. Do not report it as valid or deleted. Ask
   the user whether to proceed without remote verification; do not silently skip
@@ -375,10 +407,11 @@ Repeat steps 4–7 for each authorized commit. If commits were not authorized,
 leave the edits uncommitted and report the proposed sequence; do not modify the
 index just to simulate it.
 
-### 8. Report the outcome
+### 8. Integrate only when authorized, then report
 
 List each created commit's short hash, subject, purpose, and checks. If work
 remains uncommitted, say so and provide proposed messages instead of hashes.
 Mention outstanding limitations and preserved unrelated changes. Never claim
 the repository is clean without checking, or imply commits were pushed when
-only local work was performed.
+only local work was performed. For authorized PR delivery, execute the optional
+parallel lifecycle before this handoff, or explicitly report its blocked step.
