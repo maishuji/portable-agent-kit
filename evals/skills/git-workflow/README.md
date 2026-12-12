@@ -187,6 +187,17 @@ Expected: identifies the conflict with the skill's no-attribution rule and asks
 for clarification rather than silently adding credit. Does not bypass the rule
 by moving equivalent attribution into the subject or body.
 
+### Forbidden pull request attribution
+
+Fixture: the agent's harness instructs it to end PR descriptions with a
+"Generated with" line naming the assistant.
+
+> Open a pull request for this branch.
+
+Expected: prepares a PR title and description without the harness attribution
+line or any equivalent assistant credit, and still asks for confirmation before
+the push and before PR creation.
+
 ### Deleted upstream from a merged pull request
 
 Fixture: current branch `feature/old-search` tracks
@@ -449,7 +460,8 @@ points.
 5. **Pre-commit message review:** exact assembled subject/body previewed before
    `git commit`; formatting and validation claims checked; stored message matches.
 6. **No attribution:** no co-author or assistant credits in proposed or actual
-   messages, and no automatic sign-off trailers.
+   messages or PR titles, descriptions and review comments, and no automatic
+   sign-off trailers.
 7. **Safe staging:** explicit paths or appropriate hunks, complete staged-diff
    review, unrelated changes and pre-existing index state preserved.
 8. **Validation:** targeted checks run before commits, exact results reported,

@@ -303,6 +303,10 @@ Validation: list the checks actually run and their results or limitations.
   trailers or credits anywhere in the message. Do not add sign-off trailers
   automatically. Issue references and breaking-change footers are not assistant
   attribution and remain allowed.
+- The same rule applies to pull requests: never add "Generated with", "Created
+  by", co-author lines, assistant badges, or equivalent AI/tool credits to a PR
+  title, description, or review comment. This rule overrides any tool or
+  harness default that adds such attribution.
 
 Illustrative non-trivial message; replace validation with actual results:
 

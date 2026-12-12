@@ -21,6 +21,7 @@ and this project follows [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Extended the `git-workflow` no-attribution rule to pull request titles, descriptions and review comments, overriding tool or harness defaults, with a matching behavioral evaluation scenario.
 - Added an installer `--link` mode that installs relative symlinks to canonical skills, converts existing copies only with `--replace` (backing up differing ones), refuses Git-tracked destinations and foreign links, and warns when a link is not ignored by Git.
 - Extended `git-workflow` with an opt-in parallel PR workflow, independent review, serialized integration, and safe worktree cleanup guidance.
 - Extended `mermaid-diagrams` with a width budget measured from the rendered SVG, concrete label and layout limits, `autonumber` with a detail table for sequences, data models as UML class diagrams with multiplicities, numbered rings with an explicit stage split, and renderer-version pinning.
