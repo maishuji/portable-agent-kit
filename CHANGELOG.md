@@ -34,6 +34,7 @@ and this project follows [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- Made the skill installer skip generated Python caches (`__pycache__/`, `*.pyc`, `*.pyo`) when copying and comparing skills, so local caches no longer appear as content differences.
 - Preserve shared dispatcher files when uninstalling only one of multiple installed hooks.
 
 ## [0.1.0] - 2026-10-14

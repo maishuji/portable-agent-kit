@@ -246,6 +246,24 @@ class InstallerTests(unittest.TestCase):
             installer.install_skills(self.source, nested, ["sample-skill"])
         self.assertFalse(nested.exists())
 
+    def test_generated_python_caches_are_neither_copied_nor_compared(self) -> None:
+        cache = self.skill / "scripts" / "__pycache__"
+        cache.mkdir(parents=True)
+        (cache / "tool.cpython-311.pyc").write_bytes(b"source cache")
+
+        installer.install_skills(self.source, self.destination, ["sample-skill"])
+        target = self.destination / "sample-skill"
+        self.assertFalse((target / "scripts" / "__pycache__").exists())
+
+        (target / "scripts" / "__pycache__").mkdir()
+        (target / "scripts" / "__pycache__" / "tool.cpython-311.pyc").write_bytes(
+            b"different local cache"
+        )
+        results = installer.install_skills(
+            self.source, self.destination, ["sample-skill"]
+        )
+        self.assertEqual(results, [f"Already current: {target}"])
+
 
 if __name__ == "__main__":
     unittest.main()
