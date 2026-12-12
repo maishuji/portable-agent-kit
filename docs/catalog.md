@@ -50,7 +50,7 @@ rewriting older notes; capture is best effort, not background monitoring.
 - **Required capabilities:** `read-only`, authorized `file-editing`, and bounded `code-execution`. No Git or external writes by default.
 - **Source:** [`skills/activity-journal/`](../skills/activity-journal/)
 - **Evaluation:** privacy, pause/exclusion, evidence honesty and idempotency scenarios in [`evals/skills/activity-journal/`](../evals/skills/activity-journal/).
-- **Installation:** use the normal copy installer, or an explicitly authorized machine-local symlink. Never run copy replacement against a symlink. Harness discovery must be verified separately.
+- **Installation:** use the normal copy installer, or its `--link` mode for a machine-local symlink. Never run copy replacement against a symlink. Harness discovery must be verified separately.
 
 ### `feature-validation`
 

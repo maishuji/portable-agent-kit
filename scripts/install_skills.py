@@ -9,6 +9,7 @@ import os
 import re
 import shutil
 import stat
+import subprocess
 import sys
 import tempfile
 from datetime import datetime, timezone
@@ -150,14 +151,10 @@ def choose_backup_root(destination: Path) -> Path:
     return candidate
 
 
-def plan_installation(
-    skills_root: Path,
-    destination: Path,
-    names: list[str],
-    *,
-    replace: bool = False,
-) -> list[dict[str, object]]:
-    """Validate every selected skill and target before installing anything."""
+def validate_selection(
+    skills_root: Path, destination: Path, names: list[str]
+) -> tuple[list[str], Path]:
+    """Validate the selected names and destination; return them deduplicated."""
     skills = discover_skills(skills_root)
     if not names:
         raise InstallError("Select one or more skills to install")
@@ -180,6 +177,227 @@ def plan_installation(
 
     if target_root.exists() and not target_root.is_dir():
         raise InstallError(f"Destination is not a directory: {target_root}")
+    return selected, target_root
+
+
+def git_path_state(path: Path) -> str | None:
+    """Classify a path for Git: tracked, ignored, unignored, or None outside Git.
+
+    A missing Git executable or any Git error counts as "outside Git"; the
+    check protects repositories, it is not required for installation.
+    """
+    git = shutil.which("git")
+    if git is None:
+        return None
+    # The destination may not exist yet: query Git from its nearest existing
+    # ancestor, using a path relative to that ancestor.
+    parent = path.parent
+    while not parent.is_dir():
+        if parent == parent.parent:
+            return None
+        parent = parent.parent
+    relative = os.path.relpath(path, parent)
+
+    def run(*args: str) -> subprocess.CompletedProcess[str] | None:
+        try:
+            return subprocess.run(
+                [git, "-C", str(parent), *args],
+                capture_output=True,
+                text=True,
+                check=False,
+                timeout=30,
+            )
+        except (OSError, subprocess.SubprocessError):
+            return None
+
+    inside = run("rev-parse", "--is-inside-work-tree")
+    if inside is None or inside.returncode != 0 or inside.stdout.strip() != "true":
+        return None
+    tracked = run("ls-files", "--", relative)
+    if tracked is None or tracked.returncode != 0:
+        return None
+    if tracked.stdout.strip():
+        return "tracked"
+    ignored = run("check-ignore", "-q", "--", relative)
+    if ignored is None or ignored.returncode not in (0, 1):
+        return None
+    return "ignored" if ignored.returncode == 0 else "unignored"
+
+
+def plan_links(
+    skills_root: Path,
+    destination: Path,
+    names: list[str],
+    *,
+    replace: bool = False,
+) -> list[dict[str, object]]:
+    """Validate every selected skill and link target before changing anything."""
+    selected, target_root = validate_selection(skills_root, destination, names)
+
+    plans: list[dict[str, object]] = []
+    needs_backup = False
+    for name in selected:
+        source = (skills_root / name).resolve()
+        source_signature = tree_signature(source)
+        target = target_root / name
+        existing_signature = None
+        backup = False
+
+        if target.is_symlink():
+            if target.resolve() == source:
+                status = "current"
+            else:
+                raise InstallError(
+                    f"Refusing to replace a symlink that points elsewhere: "
+                    f"{target} -> {os.readlink(target)}"
+                )
+        elif target.exists():
+            try:
+                existing_signature = tree_signature(target)
+            except InstallError as exc:
+                raise InstallError(
+                    f"Refusing unsafe existing destination {target}: {exc}"
+                ) from exc
+            if not replace:
+                raise InstallError(
+                    f"Destination already contains a copy: {target}. Rerun with "
+                    "--replace to replace it with a link (a differing copy is "
+                    "backed up first)."
+                )
+            status = "convert"
+            backup = existing_signature != source_signature
+            needs_backup = needs_backup or backup
+        else:
+            status = "link"
+
+        git_state = git_path_state(target) if status != "current" else None
+        if git_state == "tracked":
+            raise InstallError(
+                f"Refusing to link a Git-tracked skill: {target}. A machine-local "
+                "link would be committed in place of the shared copy; keep a copy "
+                "and update it without --link."
+            )
+
+        plans.append(
+            {
+                "name": name,
+                "source": source,
+                "link_text": os.path.relpath(source, target_root),
+                "target": target,
+                "existing_signature": existing_signature,
+                "status": status,
+                "backup": backup,
+                "git_state": git_state,
+            }
+        )
+
+    if needs_backup:
+        backup_root = choose_backup_root(target_root)
+        for plan in plans:
+            if plan["backup"]:
+                plan["backup"] = backup_root / str(plan["name"])
+    return plans
+
+
+def link_skills(
+    skills_root: Path,
+    destination: Path,
+    names: list[str],
+    *,
+    dry_run: bool = False,
+    replace: bool = False,
+) -> list[str]:
+    """Install skills as relative symlinks to their canonical directories.
+
+    Links always reflect the canonical working tree, including uncommitted or
+    branch-specific changes. They are machine-local: they break if the kit is
+    moved and must not be committed to a shared repository.
+    """
+    plans = plan_links(skills_root, destination, names, replace=replace)
+    target_root = destination.expanduser().resolve()
+    results: list[str] = []
+
+    for plan in plans:
+        if plan["git_state"] == "unignored":
+            results.append(
+                f"Warning: {plan['target']} is not ignored by Git; do not commit "
+                "this machine-local link."
+            )
+
+    if dry_run:
+        for plan in plans:
+            target, status = plan["target"], plan["status"]
+            if status == "current":
+                results.append(f"Already linked: {target}")
+                continue
+            if plan["backup"]:
+                results.append(f"Would back up {target} to {plan['backup']}")
+            verb = "replace copy" if status == "convert" else "link"
+            results.append(f"Would {verb} {target} -> {plan['link_text']}")
+        return results
+
+    pending = [plan for plan in plans if plan["status"] != "current"]
+    if not pending:
+        return results + [f"Already linked: {plan['target']}" for plan in plans]
+
+    target_root.mkdir(parents=True, exist_ok=True)
+    backups = [plan for plan in pending if plan["backup"]]
+    if backups:
+        Path(backups[0]["backup"]).parent.mkdir(parents=True, exist_ok=False)
+        for plan in backups:
+            shutil.copytree(
+                plan["target"], plan["backup"], copy_function=shutil.copy2, symlinks=True
+            )
+            if tree_signature(plan["backup"]) != plan["existing_signature"]:
+                raise InstallError(
+                    f"Existing skill changed while backing up: {plan['target']}"
+                )
+
+    with tempfile.TemporaryDirectory(prefix=".install-skills-", dir=target_root) as temp:
+        retired_root = Path(temp)
+        for plan in plans:
+            target = Path(plan["target"])
+            if plan["status"] == "current":
+                results.append(f"Already linked: {target}")
+                continue
+            if plan["status"] == "convert":
+                if target.is_symlink() or tree_signature(target) != plan["existing_signature"]:
+                    raise InstallError(
+                        f"Existing destination changed during installation: {target}"
+                    )
+                retired = retired_root / str(plan["name"])
+                os.replace(target, retired)
+                try:
+                    os.symlink(plan["link_text"], target, target_is_directory=True)
+                except OSError:
+                    os.replace(retired, target)
+                    raise
+            else:
+                if target.exists() or target.is_symlink():
+                    raise InstallError(
+                        f"Destination appeared during installation; refusing to "
+                        f"overwrite: {target}"
+                    )
+                os.symlink(plan["link_text"], target, target_is_directory=True)
+
+            if target.resolve() != plan["source"]:
+                raise InstallError(f"Link does not resolve to the canonical skill: {target}")
+            message = f"Linked {target} -> {plan['link_text']}"
+            if plan["backup"]:
+                message += f"; backup: {plan['backup']}"
+            results.append(message)
+    return results
+
+
+def plan_installation(
+    skills_root: Path,
+    destination: Path,
+    names: list[str],
+    *,
+    replace: bool = False,
+) -> list[dict[str, object]]:
+    """Validate every selected skill and target before installing anything."""
+    selected, target_root = validate_selection(skills_root, destination, names)
 
     plans: list[dict[str, object]] = []
     replacements: list[str] = []
@@ -188,7 +406,10 @@ def plan_installation(
         source_signature = tree_signature(source)
         target = target_root / name
         if target.is_symlink():
-            raise InstallError(f"Refusing symlinked destination: {target}")
+            raise InstallError(
+                f"Refusing symlinked destination: {target}. "
+                "Use --link to manage linked installations."
+            )
         existing_signature = None
         if target.exists():
             try:
@@ -369,7 +590,18 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--replace",
         action="store_true",
-        help="update differing copies after making a timestamped backup",
+        help=(
+            "update differing copies after making a timestamped backup; with "
+            "--link, replace existing copies with links"
+        ),
+    )
+    parser.add_argument(
+        "--link",
+        action="store_true",
+        help=(
+            "install relative symlinks to the canonical skills instead of copies "
+            "(machine-local; reflects the kit's working tree)"
+        ),
     )
     return parser
 
@@ -379,7 +611,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     if args.list:
-        if args.destination is not None or args.dry_run or args.replace:
+        if args.destination is not None or args.dry_run or args.replace or args.link:
             parser.error("--list cannot be combined with installation options")
         try:
             for name, metadata in sorted(discover_skills(SKILLS_ROOT).items()):
@@ -393,7 +625,8 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("--destination is required unless using --list")
     names = sorted(discover_skills(SKILLS_ROOT)) if args.all else args.skill
     try:
-        for result in install_skills(
+        install = link_skills if args.link else install_skills
+        for result in install(
             SKILLS_ROOT,
             args.destination,
             names,
