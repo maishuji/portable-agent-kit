@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import importlib.util
 import io
+import shutil
+import subprocess
 import tempfile
 import unittest
 from contextlib import redirect_stdout
@@ -263,6 +265,155 @@ class InstallerTests(unittest.TestCase):
             self.source, self.destination, ["sample-skill"]
         )
         self.assertEqual(results, [f"Already current: {target}"])
+
+
+class LinkInstallerTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name)
+        self.source = self.root / "kit" / "skills"
+        self.source.mkdir(parents=True)
+        self.skill = make_skill(self.source)
+        self.destination = self.root / "project" / ".agents" / "skills"
+        self.target = self.destination / "sample-skill"
+        probe = self.root / "probe"
+        try:
+            probe.symlink_to(self.source, target_is_directory=True)
+        except (NotImplementedError, OSError):
+            self.skipTest("Symlink creation is unavailable")
+        probe.unlink()
+
+    def test_creates_relative_link_and_is_idempotent(self) -> None:
+        results = installer.link_skills(self.source, self.destination, ["sample-skill"])
+
+        self.assertTrue(self.target.is_symlink())
+        self.assertFalse(Path(self.target.readlink()).is_absolute())
+        self.assertEqual(self.target.resolve(), self.skill.resolve())
+        self.assertTrue(results[-1].startswith(f"Linked {self.target}"))
+        self.assertEqual(
+            installer.link_skills(self.source, self.destination, ["sample-skill"]),
+            [f"Already linked: {self.target}"],
+        )
+
+    def test_link_reflects_later_canonical_edits(self) -> None:
+        installer.link_skills(self.source, self.destination, ["sample-skill"])
+        (self.skill / "references" / "guide.md").write_text("Updated.\n", encoding="utf-8")
+
+        self.assertEqual(
+            (self.target / "references" / "guide.md").read_text(encoding="utf-8"),
+            "Updated.\n",
+        )
+
+    def test_dry_run_does_not_create_link(self) -> None:
+        results = installer.link_skills(
+            self.source, self.destination, ["sample-skill"], dry_run=True
+        )
+        self.assertIn("Would link", results[-1])
+        self.assertFalse(self.destination.exists())
+
+    def test_existing_copy_requires_replace(self) -> None:
+        installer.install_skills(self.source, self.destination, ["sample-skill"])
+
+        with self.assertRaisesRegex(installer.InstallError, "--replace"):
+            installer.link_skills(self.source, self.destination, ["sample-skill"])
+        self.assertFalse(self.target.is_symlink())
+
+    def test_identical_copy_is_replaced_without_backup(self) -> None:
+        installer.install_skills(self.source, self.destination, ["sample-skill"])
+
+        results = installer.link_skills(
+            self.source, self.destination, ["sample-skill"], replace=True
+        )
+
+        self.assertTrue(self.target.is_symlink())
+        self.assertNotIn("backup:", results[-1])
+        self.assertFalse((self.destination.parent / ".skills-skill-backups").exists())
+        self.assertEqual(sorted(p.name for p in self.destination.iterdir()), ["sample-skill"])
+
+    def test_differing_copy_is_backed_up_before_linking(self) -> None:
+        installer.install_skills(self.source, self.destination, ["sample-skill"])
+        (self.target / "SKILL.md").write_text("Local edits to preserve.\n", encoding="utf-8")
+
+        results = installer.link_skills(
+            self.source, self.destination, ["sample-skill"], replace=True
+        )
+
+        self.assertIn("backup:", results[-1])
+        self.assertTrue(self.target.is_symlink())
+        backups = list(self.destination.parent.glob(".skills-skill-backups/*/sample-skill"))
+        self.assertEqual(len(backups), 1)
+        self.assertEqual(
+            (backups[0] / "SKILL.md").read_text(encoding="utf-8"),
+            "Local edits to preserve.\n",
+        )
+        self.assertIn("name: sample-skill", (self.skill / "SKILL.md").read_text(encoding="utf-8"))
+
+    def test_symlink_to_another_location_is_refused(self) -> None:
+        elsewhere = make_skill(self.root / "other")
+        self.destination.mkdir(parents=True)
+        self.target.symlink_to(elsewhere, target_is_directory=True)
+
+        with self.assertRaisesRegex(installer.InstallError, "points elsewhere"):
+            installer.link_skills(
+                self.source, self.destination, ["sample-skill"], replace=True
+            )
+        self.assertEqual(self.target.resolve(), elsewhere.resolve())
+
+    def test_copy_mode_still_refuses_a_linked_destination(self) -> None:
+        installer.link_skills(self.source, self.destination, ["sample-skill"])
+
+        with self.assertRaisesRegex(installer.InstallError, "--link"):
+            installer.install_skills(
+                self.source, self.destination, ["sample-skill"], replace=True
+            )
+        self.assertTrue(self.target.is_symlink())
+
+    def _git(self, *args: str) -> None:
+        subprocess.run(
+            ["git", "-C", str(self.root / "project"), *args],
+            check=True,
+            capture_output=True,
+        )
+
+    def test_git_tracked_copy_is_never_replaced_by_a_link(self) -> None:
+        if shutil.which("git") is None:
+            self.skipTest("Git is unavailable")
+        installer.install_skills(self.source, self.destination, ["sample-skill"])
+        self._git("init", "-q")
+        self._git("add", "-f", ".agents/skills/sample-skill/SKILL.md")
+
+        with self.assertRaisesRegex(installer.InstallError, "Git-tracked"):
+            installer.link_skills(
+                self.source, self.destination, ["sample-skill"], replace=True
+            )
+        self.assertFalse(self.target.is_symlink())
+
+    def test_unignored_git_destination_produces_a_warning(self) -> None:
+        if shutil.which("git") is None:
+            self.skipTest("Git is unavailable")
+        (self.root / "project").mkdir()
+        self._git("init", "-q")
+        # Neutralize global excludes so the result does not depend on the machine.
+        self._git("config", "core.excludesFile", "/dev/null")
+
+        results = installer.link_skills(self.source, self.destination, ["sample-skill"])
+
+        self.assertTrue(results[0].startswith("Warning:"))
+        self.assertTrue(self.target.is_symlink())
+
+    def test_cli_link_option_uses_link_mode(self) -> None:
+        original_root = installer.SKILLS_ROOT
+        installer.SKILLS_ROOT = self.source
+        self.addCleanup(setattr, installer, "SKILLS_ROOT", original_root)
+        output = io.StringIO()
+        with redirect_stdout(output):
+            result = installer.main(
+                ["--skill", "sample-skill", "--destination", str(self.destination), "--link"]
+            )
+
+        self.assertEqual(result, 0)
+        self.assertTrue(self.target.is_symlink())
 
 
 if __name__ == "__main__":

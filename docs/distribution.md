@@ -19,6 +19,38 @@ The destination may be any skills directory understood by the client in use. The
 
 Installation preserves each complete skill directory, including nested references and scripts. Repeating an identical install is a no-op. Existing differing copies are never overwritten by default. Inspect the proposed timestamped backup and update before explicitly choosing `--replace`; updates retain a backup outside the destination skill directory. The installer does not install agent profiles, edit client configuration, or sync files continuously.
 
+## Copies or links
+
+Choose per destination:
+
+| Mode | Use when | Trade-off |
+| --- | --- | --- |
+| Copy (default) | The skill is shared: committed to a repository, used by other people or machines | Stable and portable, but drifts until you rerun the installer with `--replace` |
+| Link (`--link`) | The destination is local to your machine and ignored by Git | Always current, but machine-local and exposes the kit's working tree |
+
+Link mode creates a relative symlink from the destination to the canonical skill
+directory:
+
+```sh
+python3 scripts/install_skills.py --skill git-workflow --destination /path/to/project/.agents/skills --link --dry-run
+python3 scripts/install_skills.py --skill git-workflow --destination /path/to/project/.agents/skills --link --replace
+```
+
+- An existing link to the same skill is a no-op. A link that points elsewhere is
+  refused.
+- An existing copy is replaced only with `--replace`. A copy that differs from the
+  canonical skill is first backed up beside the destination, as in copy mode.
+- A skill tracked by Git in the destination repository is refused: committing a
+  machine-local link would break every other clone. Keep a copy there. If the
+  destination is in a Git repository but not ignored, the installer warns.
+- Links follow whatever is checked out in this kit, including uncommitted and
+  branch-specific changes. Edits made through a link change the canonical source.
+- Moving the kit or the destination can break relative links; rerun the
+  installer after moving either.
+
+Copy mode never touches a linked destination. Both modes skip generated Python
+caches (`__pycache__/`, `*.pyc`, `*.pyo`).
+
 For collections that require client-specific agent files, use a separate adapter. Never hand-maintain a second canonical source.
 
 ## Zed example
