@@ -18,10 +18,22 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SKILLS_ROOT = ROOT / "skills"
 NAME_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+# Generated interpreter caches are neither installed nor compared.
+GENERATED_DIRS = frozenset({"__pycache__"})
+GENERATED_SUFFIXES = frozenset({".pyc", ".pyo"})
+IGNORE_GENERATED = shutil.ignore_patterns("__pycache__", "*.pyc", "*.pyo")
 
 
 class InstallError(Exception):
     """An invalid skill, destination, or conflicting installation."""
+
+
+def is_generated(relative: Path) -> bool:
+    """Return whether a skill-relative path is a generated interpreter cache."""
+    return (
+        any(part in GENERATED_DIRS for part in relative.parts)
+        or relative.suffix in GENERATED_SUFFIXES
+    )
 
 
 def read_skill_metadata(skill_dir: Path) -> dict[str, str]:
@@ -99,6 +111,8 @@ def tree_signature(root: Path) -> dict[Path, tuple[str, int, int, str]]:
     }
     for path in sorted(root.rglob("*")):
         relative = path.relative_to(root)
+        if is_generated(relative):
+            continue
         if path.is_symlink():
             raise InstallError(f"Refusing symlink in skill tree: {path}")
         info = path.lstat()
@@ -255,6 +269,7 @@ def install_skills(
                 staged,
                 copy_function=shutil.copy2,
                 symlinks=True,
+                ignore=IGNORE_GENERATED,
             )
             if tree_signature(staged) != plan["source_signature"]:
                 raise InstallError(
