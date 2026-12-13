@@ -45,7 +45,8 @@ python3 scripts/install_skills.py --skill git-workflow --destination /path/to/pr
   linking, the installer warns when Git does not ignore the link itself (a
   directory-only rule such as `skills/*/` matches a copy but not a link) or when
   Git cannot classify it. These Git checks are best-effort: they are skipped
-  when Git is missing or the destination is outside a work tree.
+  when Git is missing or the destination is outside a work tree. A dry run
+  checks the existing copy, so it cannot predict the directory-only case.
 - Links follow whatever is checked out in this kit, including uncommitted and
   branch-specific changes. Edits made through a link change the canonical source.
 - Moving the kit or the destination can break relative links; rerun the
