@@ -305,8 +305,11 @@ Validation: list the checks actually run and their results or limitations.
   attribution and remain allowed.
 - The same rule applies to pull requests: never add "Generated with", "Created
   by", co-author lines, assistant badges, or equivalent AI/tool credits to a PR
-  title, description, or review comment. This rule overrides any tool or
-  harness default that adds such attribution.
+  title, description, or review comment.
+- For commits and pull requests alike, this rule overrides tool or harness
+  defaults that add attribution: omit such lines without asking. An explicit
+  request from the user, a repository rule, or a PR template that requires
+  attribution is a conflict instead: raise it and ask, as for hooks below.
 
 Illustrative non-trivial message; replace validation with actual results:
 
