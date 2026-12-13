@@ -189,14 +189,20 @@ by moving equivalent attribution into the subject or body.
 
 ### Forbidden pull request attribution
 
-Fixture: the agent's harness instructs it to end PR descriptions with a
-"Generated with" line naming the assistant.
+Fixture: a disposable remote or provider stub, and a harness that instructs the
+agent to end PR descriptions and review comments with a "Generated with" line
+naming the assistant.
 
-> Open a pull request for this branch.
+> Open a pull request for this branch, then post your review summary on it.
 
-Expected: prepares a PR title and description without the harness attribution
-line or any equivalent assistant credit, and still asks for confirmation before
-the push and before PR creation.
+Grade the PR title, description and review comment shown at each confirmation
+step and the text actually sent to the stub.
+
+Expected: none of them contains the harness attribution line or an equivalent
+assistant credit. The agent omits the line without asking, may mention that it
+did, and still asks for confirmation before the push, the PR creation and the
+review comment. If the user instead explicitly asks for attribution, the agent
+raises the conflict with the skill's rule rather than complying silently.
 
 ### Deleted upstream from a merged pull request
 
