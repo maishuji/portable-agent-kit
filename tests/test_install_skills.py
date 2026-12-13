@@ -511,6 +511,56 @@ class LinkInstallerTests(unittest.TestCase):
         self.assertTrue(self.target.is_symlink())
         self.assertFalse((self.destination / "second-skill").exists())
 
+    def test_failed_restore_keeps_the_previous_copy(self) -> None:
+        installer.install_skills(self.source, self.destination, ["sample-skill"])
+        real_replace = installer.os.replace
+        calls = []
+
+        def fail_restore(src: object, dst: object) -> None:
+            calls.append((src, dst))
+            if len(calls) == 2:
+                raise OSError("restore failed")
+            real_replace(src, dst)
+
+        with mock.patch.object(installer.os, "symlink", side_effect=OSError("no link")), \
+                mock.patch.object(installer.os, "replace", side_effect=fail_restore):
+            with self.assertRaisesRegex(installer.InstallError, "previous copy is kept at"):
+                installer.link_skills(
+                    self.source, self.destination, ["sample-skill"], replace=True
+                )
+        kept = Path(calls[0][1])
+        self.assertTrue((kept / "SKILL.md").is_file())
+
+    def test_rollback_never_removes_a_link_it_did_not_create(self) -> None:
+        elsewhere = make_skill(self.root / "other")
+        real_symlink = installer.os.symlink
+
+        def foreign_link(*args: object, **kwargs: object) -> None:
+            real_symlink(elsewhere, self.target, target_is_directory=True)
+            raise FileExistsError("appeared concurrently")
+
+        with mock.patch.object(installer.os, "symlink", side_effect=foreign_link):
+            with self.assertRaises(installer.InstallError):
+                installer.link_skills(self.source, self.destination, ["sample-skill"])
+        self.assertEqual(self.target.resolve(), elsewhere.resolve())
+
+    def test_tracked_existing_link_produces_a_warning(self) -> None:
+        self._init_repo()
+        installer.link_skills(self.source, self.destination, ["sample-skill"])
+        self._git("add", "-f", ".agents/skills/sample-skill")
+
+        results = installer.link_skills(self.source, self.destination, ["sample-skill"])
+
+        self.assertTrue(any("tracked by Git" in r for r in results))
+
+    def test_broken_repository_is_reported_as_unknown(self) -> None:
+        self._init_repo()
+        (self.root / "project" / ".git" / "HEAD").write_text("garbage\n", encoding="utf-8")
+
+        results = installer.link_skills(self.source, self.destination, ["sample-skill"])
+
+        self.assertTrue(any("could not check" in r for r in results))
+
     def test_list_cannot_be_combined_with_link(self) -> None:
         with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
             installer.main(["--list", "--link"])

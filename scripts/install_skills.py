@@ -4,7 +4,6 @@
 from __future__ import annotations
 
 import argparse
-import contextlib
 import hashlib
 import os
 import re
@@ -234,6 +233,10 @@ def git_path_state(path: Path) -> str | None:
 
     inside = run("rev-parse", "--is-inside-work-tree")
     if inside is None or inside.returncode != 0 or inside.stdout.strip() != "true":
+        # A broken or untrusted repository also fails here: report it as
+        # unknown rather than silently treating the path as outside Git.
+        if any((ancestor / ".git").exists() for ancestor in (parent, *parent.parents)):
+            return "unknown"
         return None
     tracked = run("ls-files", "--", relative)
     if tracked is None or tracked.returncode != 0:
@@ -252,6 +255,11 @@ def git_warning(target: Path, state: str | None) -> str | None:
         return (
             f"Warning: {target} is not ignored by Git; do not commit this "
             "machine-local link."
+        )
+    if state == "tracked":
+        return (
+            f"Warning: {target} is tracked by Git; remove it from the index "
+            "(git rm --cached) so the machine-local link is not committed."
         )
     if state == "unknown":
         return (
@@ -403,40 +411,58 @@ def link_skills(
                 )
 
     completed: list[str] = []
+    # Old copies are moved here and deleted only once they are no longer
+    # needed; the directory is kept if a copy could not be restored.
+    retired_root = (
+        Path(tempfile.mkdtemp(prefix=".install-skills-", dir=target_root))
+        if pending
+        else None
+    )
+    keep_retired_root = False
     try:
-        with tempfile.TemporaryDirectory(
-            prefix=".install-skills-", dir=target_root
-        ) if pending else contextlib.nullcontext() as temp:
-            for plan in plans:
-                target = Path(plan["target"])
-                if plan["status"] == "current":
-                    results.append(f"Already linked: {target}")
-                    continue
-                check_unchanged(plan)
-                retired = None
+        for plan in plans:
+            target = Path(plan["target"])
+            if plan["status"] == "current":
+                results.append(f"Already linked: {target}")
+                continue
+            check_unchanged(plan)
+            retired = None
+            created = False
+            try:
                 if plan["status"] == "convert":
-                    retired = Path(temp) / str(plan["name"])
-                    os.replace(target, retired)
-                try:
-                    os.symlink(plan["link_text"], target, target_is_directory=True)
-                    if target.resolve() != plan["source"]:
-                        raise InstallError(
-                            f"Link does not resolve to the canonical skill: {target}"
-                        )
-                except BaseException:
-                    if target.is_symlink():
-                        target.unlink()
-                    if retired is not None:
+                    moved = retired_root / str(plan["name"])
+                    os.replace(target, moved)
+                    retired = moved
+                os.symlink(plan["link_text"], target, target_is_directory=True)
+                created = True
+                if target.resolve() != plan["source"]:
+                    raise InstallError(
+                        f"Link does not resolve to the canonical skill: {target}"
+                    )
+            except BaseException as exc:
+                if created and target.is_symlink():
+                    target.unlink()
+                if retired is not None:
+                    try:
                         os.replace(retired, target)
-                    raise
-                message = f"Linked {target} -> {plan['link_text']}"
-                if plan["backup"]:
-                    message += f"; backup: {plan['backup']}"
-                results.append(message)
-                completed.append(str(target))
+                    except OSError as restore_exc:
+                        keep_retired_root = True
+                        raise InstallError(
+                            f"{exc}; could not restore {target} ({restore_exc}). "
+                            f"The previous copy is kept at {retired}"
+                        ) from exc
+                raise
+            message = f"Linked {target} -> {plan['link_text']}"
+            if plan["backup"]:
+                message += f"; backup: {plan['backup']}"
+            results.append(message)
+            completed.append(str(target))
     except (InstallError, OSError) as exc:
         done = ", ".join(completed) if completed else "none"
         raise InstallError(f"{exc} (already linked in this run: {done})") from exc
+    finally:
+        if retired_root is not None and not keep_retired_root:
+            shutil.rmtree(retired_root)
 
     # Check the actual links: Git treats a symlink as a file, so a
     # directory-only ignore rule that matched the old copy may not match it.
