@@ -41,15 +41,20 @@ python3 scripts/install_skills.py --skill git-workflow --destination /path/to/pr
 - An existing copy is replaced only with `--replace`. A copy that differs from the
   canonical skill is first backed up beside the destination, as in copy mode.
 - A skill tracked by Git in the destination repository is refused: committing a
-  machine-local link would break every other clone. Keep a copy there. If the
-  destination is in a Git repository but not ignored, the installer warns.
+  machine-local link would break every other clone. Keep a copy there. After
+  linking, the installer warns when Git does not ignore the link itself (a
+  directory-only rule such as `skills/*/` matches a copy but not a link) or when
+  Git cannot classify it. These Git checks are best-effort: they are skipped
+  when Git is missing or the destination is outside a work tree.
 - Links follow whatever is checked out in this kit, including uncommitted and
   branch-specific changes. Edits made through a link change the canonical source.
 - Moving the kit or the destination can break relative links; rerun the
   installer after moving either.
 
-Copy mode never touches a linked destination. Both modes skip generated Python
-caches (`__pycache__/`, `*.pyc`, `*.pyo`).
+Copy mode never touches a linked destination. Both modes ignore generated Python
+caches (`__pycache__/` directories and regular `*.pyc`/`*.pyo` files) when
+comparing skills; copy mode also leaves them out of the copy. A link exposes the
+kit's own caches, and scripts run through a link write their caches into the kit.
 
 For collections that require client-specific agent files, use a separate adapter. Never hand-maintain a second canonical source.
 
