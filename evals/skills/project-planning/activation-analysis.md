@@ -1,8 +1,13 @@
 # Analyse : activation de la skill `project-planning`
 
+> **English summary:** diagnostic note, intentionally kept in French, on why
+> `project-planning` was not activated when a pre-implementation plan, PRD and
+> ADRs were requested. It identifies a missing evaluation case and proposes
+> changes for a later review; it changes no skill or evaluation.
+
 **Objet :** note de diagnostic à transmettre à un autre agent pour évaluer d’éventuelles améliorations de la skill canonique.
 
-**Dépôt examiné :** `portable-agent-kit`, branche `feat/planning-prd-adr`.
+**Dépôt examiné :** `portable-agent-kit`, commit `2e3ab71` (`main`). Les numéros de ligne cités se réfèrent à cette version.
 
 **Périmètre :** analyse des instructions et des évaluations de la skill; aucune modification de la skill ou des évaluations n’a été effectuée dans le cadre de cette analyse.
 
@@ -33,8 +38,11 @@ Fichier : `skills/project-planning/templates/repository-rule.md`
 Évaluations : `evals/skills/project-planning/README.md`
 
 - Il existe déjà un scénario positif de démarrage d’un plan de projet solo qui attend les fichiers privés, des jalons avec critères de sortie et un statut distinct.
-- Les scénarios négatifs couvrent notamment l’absence de création d’un plan pour une petite correction, la publication de fichiers privés et un dossier privé non ignoré.
+- Les scénarios négatifs et limites couvrent notamment l’absence de création d’un plan pour une petite correction, la publication de fichiers privés et, comme cas limite, un dossier privé suivi par Git.
+- Les scénarios voisins ne couvrent pas ce cas : « Plan a format change in an owned project » révise un PRD/ADR dans un jalon existant, et le scénario de contribution amont demande un PRD et des ADR en attendant *aucun* couple plan/statut, ce qui peut renforcer l’association inverse.
 - L’évaluation ne semble pas exercer explicitement le cas combiné où l’utilisateur demande, avant l’implémentation, un plan détaillé **ainsi que** un PRD et des ADR; ce cas pourrait détecter une confusion entre ces livrables et le couple plan/statut local.
+
+L’étape 2 du workflow place déjà l’identification des PRD/ADR dans la planification initiale : la procédure relie donc ces livrables. L’écart porte surtout sur la description (frontmatter) et les exemples de déclenchement, qui ne mentionnent jamais une demande de PRD ou d’ADR.
 
 Ces documents prescrivent le comportement attendu une fois la skill activée. Ils ne garantissent pas, à eux seuls, qu’un harness ou un agent l’activera au bon moment.
 
@@ -65,6 +73,6 @@ Ces documents prescrivent le comportement attendu une fois la skill activée. Il
 
 ## Contraintes pour la suite
 
-- Le worktree de `portable-agent-kit` était déjà modifié au moment de l’inspection sur `feat/planning-prd-adr` : changements à `CHANGELOG.md`, `docs/catalog.md`, `evals/skills/git-workflow/README.md`, `skills/git-workflow/SKILL.md`, plus des fichiers non suivis pour `spec-to-delivery`, `story-structuring` et des références `git-workflow`.
-- Ces changements préexistants n’ont pas été modifiés. Tout travail ultérieur sur la skill doit préserver ce worktree et vérifier les consignes du dépôt avant d’éditer.
-- Aucun test n’a été exécuté pour cette note d’analyse; il s’agit d’un relevé documentaire destiné à orienter une revue indépendante.
+- Au moment de l’analyse, le worktree se trouvait sur la branche `feat/planning-prd-adr` (depuis fusionnée via la PR #15) avec des changements non liés, qui n’ont pas été modifiés. Cet état n’existe plus.
+- Avant tout travail ultérieur sur la skill, vérifier l’état du worktree et les consignes du dépôt.
+- `scripts/validate_repository.py` passe avec cette note ; aucune évaluation comportementale n’a été exécutée. Il s’agit d’un relevé documentaire destiné à orienter une revue indépendante.
