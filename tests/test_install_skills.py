@@ -8,8 +8,9 @@ import shutil
 import subprocess
 import tempfile
 import unittest
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
+from unittest import mock
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -267,6 +268,20 @@ class InstallerTests(unittest.TestCase):
         self.assertEqual(results, [f"Already current: {target}"])
 
 
+class GeneratedCacheTests(unittest.TestCase):
+    def test_directory_named_like_a_cache_file_is_installed(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            skill = make_skill(root / "canonical")
+            (skill / "data.pyc").mkdir()
+            (skill / "data.pyc" / "notes.md").write_text("Real content.\n", encoding="utf-8")
+            destination = root / "skills"
+
+            installer.install_skills(root / "canonical", destination, ["sample-skill"])
+
+            self.assertTrue((destination / "sample-skill" / "data.pyc" / "notes.md").is_file())
+
+
 class LinkInstallerTests(unittest.TestCase):
     def setUp(self) -> None:
         self.temp = tempfile.TemporaryDirectory()
@@ -399,8 +414,106 @@ class LinkInstallerTests(unittest.TestCase):
 
         results = installer.link_skills(self.source, self.destination, ["sample-skill"])
 
-        self.assertTrue(results[0].startswith("Warning:"))
+        self.assertTrue(any(r.startswith("Warning:") for r in results))
         self.assertTrue(self.target.is_symlink())
+
+    def _init_repo(self) -> None:
+        if shutil.which("git") is None:
+            self.skipTest("Git is unavailable")
+        (self.root / "project").mkdir(exist_ok=True)
+        self._git("init", "-q")
+        self._git("config", "core.excludesFile", "/dev/null")
+
+    def test_directory_only_ignore_rule_still_warns_after_linking(self) -> None:
+        self._init_repo()
+        (self.root / "project" / ".gitignore").write_text(
+            ".agents/skills/*/\n", encoding="utf-8"
+        )
+        installer.install_skills(self.source, self.destination, ["sample-skill"])
+
+        results = installer.link_skills(
+            self.source, self.destination, ["sample-skill"], replace=True
+        )
+
+        self.assertTrue(self.target.is_symlink())
+        self.assertTrue(any(r.startswith("Warning:") for r in results))
+
+    def test_ignored_destination_produces_no_warning(self) -> None:
+        self._init_repo()
+        (self.root / "project" / ".gitignore").write_text(".agents/\n", encoding="utf-8")
+
+        results = installer.link_skills(self.source, self.destination, ["sample-skill"])
+
+        self.assertFalse(any(r.startswith("Warning:") for r in results))
+
+    def test_missing_git_does_not_block_linking(self) -> None:
+        with mock.patch.object(installer.shutil, "which", return_value=None):
+            installer.link_skills(self.source, self.destination, ["sample-skill"])
+        self.assertTrue(self.target.is_symlink())
+
+    def test_dry_run_conversion_changes_nothing(self) -> None:
+        installer.install_skills(self.source, self.destination, ["sample-skill"])
+        (self.target / "SKILL.md").write_text("Local edits.\n", encoding="utf-8")
+
+        results = installer.link_skills(
+            self.source, self.destination, ["sample-skill"], dry_run=True, replace=True
+        )
+
+        self.assertTrue(any("Would back up" in r for r in results))
+        self.assertFalse(self.target.is_symlink())
+        self.assertEqual((self.target / "SKILL.md").read_text(encoding="utf-8"), "Local edits.\n")
+        self.assertFalse((self.destination.parent / ".skills-skill-backups").exists())
+
+    def test_copy_differing_only_in_caches_converts_without_backup(self) -> None:
+        installer.install_skills(self.source, self.destination, ["sample-skill"])
+        (self.target / "__pycache__").mkdir()
+        (self.target / "__pycache__" / "x.cpython-311.pyc").write_bytes(b"cache")
+
+        results = installer.link_skills(
+            self.source, self.destination, ["sample-skill"], replace=True
+        )
+
+        self.assertNotIn("backup:", results[0])
+        self.assertTrue(self.target.is_symlink())
+
+    def _assert_copy_restored_after(self, error: BaseException) -> None:
+        installer.install_skills(self.source, self.destination, ["sample-skill"])
+        with mock.patch.object(installer.os, "symlink", side_effect=error):
+            with self.assertRaises(type(error)):
+                installer.link_skills(
+                    self.source, self.destination, ["sample-skill"], replace=True
+                )
+        self.assertFalse(self.target.is_symlink())
+        self.assertTrue((self.target / "SKILL.md").is_file())
+
+    def test_failed_symlink_restores_the_copy(self) -> None:
+        self._assert_copy_restored_after(installer.InstallError("boom"))
+
+    def test_interrupt_during_conversion_restores_the_copy(self) -> None:
+        self._assert_copy_restored_after(KeyboardInterrupt())
+
+    def test_partial_failure_reports_completed_links(self) -> None:
+        make_skill(self.source, "second-skill")
+        real_symlink = installer.os.symlink
+        calls = []
+
+        def fail_second(*args: object, **kwargs: object) -> None:
+            calls.append(args)
+            if len(calls) == 2:
+                raise OSError("simulated failure")
+            real_symlink(*args, **kwargs)
+
+        with mock.patch.object(installer.os, "symlink", side_effect=fail_second):
+            with self.assertRaisesRegex(installer.InstallError, "already linked in this run: .*sample-skill"):
+                installer.link_skills(
+                    self.source, self.destination, ["sample-skill", "second-skill"]
+                )
+        self.assertTrue(self.target.is_symlink())
+        self.assertFalse((self.destination / "second-skill").exists())
+
+    def test_list_cannot_be_combined_with_link(self) -> None:
+        with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+            installer.main(["--list", "--link"])
 
     def test_cli_link_option_uses_link_mode(self) -> None:
         original_root = installer.SKILLS_ROOT

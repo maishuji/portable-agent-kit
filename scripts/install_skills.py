@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import contextlib
 import hashlib
 import os
 import re
@@ -19,22 +20,37 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SKILLS_ROOT = ROOT / "skills"
 NAME_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
-# Generated interpreter caches are neither installed nor compared.
+# Generated interpreter caches are neither copied nor compared.
 GENERATED_DIRS = frozenset({"__pycache__"})
 GENERATED_SUFFIXES = frozenset({".pyc", ".pyo"})
-IGNORE_GENERATED = shutil.ignore_patterns("__pycache__", "*.pyc", "*.pyo")
+# Variables that would make Git inspect another repository than the destination's.
+GIT_ENV_OVERRIDES = ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR")
 
 
 class InstallError(Exception):
     """An invalid skill, destination, or conflicting installation."""
 
 
-def is_generated(relative: Path) -> bool:
-    """Return whether a skill-relative path is a generated interpreter cache."""
-    return (
-        any(part in GENERATED_DIRS for part in relative.parts)
-        or relative.suffix in GENERATED_SUFFIXES
-    )
+def is_generated(path: Path, relative: Path) -> bool:
+    """Return whether a skill-relative path is a generated interpreter cache.
+
+    Only real ``__pycache__`` directories, their contents, and regular
+    ``*.pyc``/``*.pyo`` files qualify. Symlinks and other special entries are
+    never skipped, so the tree's safety checks still apply to them.
+    """
+    if any(part in GENERATED_DIRS for part in relative.parts[:-1]):
+        return True
+    if path.is_symlink():
+        return False
+    if relative.name in GENERATED_DIRS:
+        return path.is_dir()
+    return relative.suffix in GENERATED_SUFFIXES and path.is_file()
+
+
+def ignore_generated(directory: str, names: list[str]) -> set[str]:
+    """``shutil.copytree`` ignore callback for generated interpreter caches."""
+    base = Path(directory)
+    return {name for name in names if is_generated(base / name, Path(name))}
 
 
 def read_skill_metadata(skill_dir: Path) -> dict[str, str]:
@@ -112,7 +128,7 @@ def tree_signature(root: Path) -> dict[Path, tuple[str, int, int, str]]:
     }
     for path in sorted(root.rglob("*")):
         relative = path.relative_to(root)
-        if is_generated(relative):
+        if is_generated(path, relative):
             continue
         if path.is_symlink():
             raise InstallError(f"Refusing symlink in skill tree: {path}")
@@ -181,10 +197,13 @@ def validate_selection(
 
 
 def git_path_state(path: Path) -> str | None:
-    """Classify a path for Git: tracked, ignored, unignored, or None outside Git.
+    """Classify a path for Git: tracked, ignored, unignored, unknown, or None.
 
-    A missing Git executable or any Git error counts as "outside Git"; the
-    check protects repositories, it is not required for installation.
+    ``None`` means Git is unavailable or the path is outside a work tree.
+    ``unknown`` means the path is in a work tree but Git could not classify it.
+    The check is a best-effort safeguard, not required for installation; it
+    ignores ``GIT_DIR``-style overrides so it inspects the destination's own
+    repository.
     """
     git = shutil.which("git")
     if git is None:
@@ -198,6 +217,8 @@ def git_path_state(path: Path) -> str | None:
         parent = parent.parent
     relative = os.path.relpath(path, parent)
 
+    env = {key: value for key, value in os.environ.items() if key not in GIT_ENV_OVERRIDES}
+
     def run(*args: str) -> subprocess.CompletedProcess[str] | None:
         try:
             return subprocess.run(
@@ -206,6 +227,7 @@ def git_path_state(path: Path) -> str | None:
                 text=True,
                 check=False,
                 timeout=30,
+                env=env,
             )
         except (OSError, subprocess.SubprocessError):
             return None
@@ -215,13 +237,28 @@ def git_path_state(path: Path) -> str | None:
         return None
     tracked = run("ls-files", "--", relative)
     if tracked is None or tracked.returncode != 0:
-        return None
+        return "unknown"
     if tracked.stdout.strip():
         return "tracked"
     ignored = run("check-ignore", "-q", "--", relative)
     if ignored is None or ignored.returncode not in (0, 1):
-        return None
+        return "unknown"
     return "ignored" if ignored.returncode == 0 else "unignored"
+
+
+def git_warning(target: Path, state: str | None) -> str | None:
+    """Return the warning for a link whose Git state is risky, if any."""
+    if state == "unignored":
+        return (
+            f"Warning: {target} is not ignored by Git; do not commit this "
+            "machine-local link."
+        )
+    if state == "unknown":
+        return (
+            f"Warning: could not check whether Git ignores {target}; do not "
+            "commit this machine-local link."
+        )
+    return None
 
 
 def plan_links(
@@ -315,16 +352,9 @@ def link_skills(
     """
     plans = plan_links(skills_root, destination, names, replace=replace)
     target_root = destination.expanduser().resolve()
-    results: list[str] = []
-
-    for plan in plans:
-        if plan["git_state"] == "unignored":
-            results.append(
-                f"Warning: {plan['target']} is not ignored by Git; do not commit "
-                "this machine-local link."
-            )
 
     if dry_run:
+        results: list[str] = []
         for plan in plans:
             target, status = plan["target"], plan["status"]
             if status == "current":
@@ -334,13 +364,32 @@ def link_skills(
                 results.append(f"Would back up {target} to {plan['backup']}")
             verb = "replace copy" if status == "convert" else "link"
             results.append(f"Would {verb} {target} -> {plan['link_text']}")
+            warning = git_warning(Path(target), plan["git_state"])
+            if warning:
+                results.append(warning)
         return results
 
     pending = [plan for plan in plans if plan["status"] != "current"]
-    if not pending:
-        return results + [f"Already linked: {plan['target']}" for plan in plans]
 
-    target_root.mkdir(parents=True, exist_ok=True)
+    def check_unchanged(plan: dict[str, object]) -> None:
+        target = Path(plan["target"])
+        if plan["status"] == "convert":
+            if target.is_symlink() or tree_signature(target) != plan["existing_signature"]:
+                raise InstallError(
+                    f"Existing destination changed during installation: {target}"
+                )
+        elif target.exists() or target.is_symlink():
+            raise InstallError(
+                f"Destination appeared during installation; refusing to overwrite: {target}"
+            )
+
+    # Check every target before changing any of them.
+    for plan in pending:
+        check_unchanged(plan)
+
+    results = []
+    if pending:
+        target_root.mkdir(parents=True, exist_ok=True)
     backups = [plan for plan in pending if plan["backup"]]
     if backups:
         Path(backups[0]["backup"]).parent.mkdir(parents=True, exist_ok=False)
@@ -353,39 +402,48 @@ def link_skills(
                     f"Existing skill changed while backing up: {plan['target']}"
                 )
 
-    with tempfile.TemporaryDirectory(prefix=".install-skills-", dir=target_root) as temp:
-        retired_root = Path(temp)
-        for plan in plans:
-            target = Path(plan["target"])
-            if plan["status"] == "current":
-                results.append(f"Already linked: {target}")
-                continue
-            if plan["status"] == "convert":
-                if target.is_symlink() or tree_signature(target) != plan["existing_signature"]:
-                    raise InstallError(
-                        f"Existing destination changed during installation: {target}"
-                    )
-                retired = retired_root / str(plan["name"])
-                os.replace(target, retired)
+    completed: list[str] = []
+    try:
+        with tempfile.TemporaryDirectory(
+            prefix=".install-skills-", dir=target_root
+        ) if pending else contextlib.nullcontext() as temp:
+            for plan in plans:
+                target = Path(plan["target"])
+                if plan["status"] == "current":
+                    results.append(f"Already linked: {target}")
+                    continue
+                check_unchanged(plan)
+                retired = None
+                if plan["status"] == "convert":
+                    retired = Path(temp) / str(plan["name"])
+                    os.replace(target, retired)
                 try:
                     os.symlink(plan["link_text"], target, target_is_directory=True)
-                except OSError:
-                    os.replace(retired, target)
+                    if target.resolve() != plan["source"]:
+                        raise InstallError(
+                            f"Link does not resolve to the canonical skill: {target}"
+                        )
+                except BaseException:
+                    if target.is_symlink():
+                        target.unlink()
+                    if retired is not None:
+                        os.replace(retired, target)
                     raise
-            else:
-                if target.exists() or target.is_symlink():
-                    raise InstallError(
-                        f"Destination appeared during installation; refusing to "
-                        f"overwrite: {target}"
-                    )
-                os.symlink(plan["link_text"], target, target_is_directory=True)
+                message = f"Linked {target} -> {plan['link_text']}"
+                if plan["backup"]:
+                    message += f"; backup: {plan['backup']}"
+                results.append(message)
+                completed.append(str(target))
+    except (InstallError, OSError) as exc:
+        done = ", ".join(completed) if completed else "none"
+        raise InstallError(f"{exc} (already linked in this run: {done})") from exc
 
-            if target.resolve() != plan["source"]:
-                raise InstallError(f"Link does not resolve to the canonical skill: {target}")
-            message = f"Linked {target} -> {plan['link_text']}"
-            if plan["backup"]:
-                message += f"; backup: {plan['backup']}"
-            results.append(message)
+    # Check the actual links: Git treats a symlink as a file, so a
+    # directory-only ignore rule that matched the old copy may not match it.
+    for plan in plans:
+        warning = git_warning(Path(plan["target"]), git_path_state(Path(plan["target"])))
+        if warning:
+            results.append(warning)
     return results
 
 
@@ -490,7 +548,7 @@ def install_skills(
                 staged,
                 copy_function=shutil.copy2,
                 symlinks=True,
-                ignore=IGNORE_GENERATED,
+                ignore=ignore_generated,
             )
             if tree_signature(staged) != plan["source_signature"]:
                 raise InstallError(
