@@ -62,25 +62,26 @@ branch freshness and worktree disposition.
   proposed branch already exists or changes cannot safely be carried over, stop
   and ask; do not reset, stash, overwrite, or switch to another branch silently.
 - **Initial-commit exception.** The only permitted commit on `main` or `dev` is
-  the very first commit of a brand-new repository, because no base exists yet
-  to branch from. It applies only when all of these hold: the current branch is
+  the very first commit of a brand-new repository, because no base exists yet to
+  branch from. It applies only when all of these hold: the current branch is
   unborn (`git rev-parse --verify --quiet HEAD` fails), the repository has no
-  refs at all, so no branches, remote-tracking branches, tags or stash
-  (`git for-each-ref --count=1` prints nothing), and the user explicitly asked
-  for the commit. For a clone of an empty remote, check with `git ls-remote
-  --heads <remote>` that the remote is still empty before the confirmed push. Create exactly one commit there, following every other rule
-  (identity, staging, message, validation). Afterwards the branch is protected
-  as usual: all further work goes to feature branches. Pushing it remains a
-  separate confirmed external write. If any condition is false or uncertain,
-  use the protected-branch handoff above.
+  refs at all, so no branches, remote-tracking branches, tags or stash (`git
+  for-each-ref --count=1` prints nothing), and the user explicitly asked for the
+  commit. For a clone of an empty remote, check with `git ls-remote --heads
+  <remote>` that the remote is still empty before the confirmed push. Create
+  exactly one commit there, following every other rule (identity, staging,
+  message, validation). Afterwards the branch is protected as usual: all further
+  work goes to feature branches. Pushing it remains a separate confirmed
+  external write. If any condition is false or uncertain, use the
+  protected-branch handoff above.
 - **Merge pull requests with rebase-and-merge only**, never a merge commit or a
   squash merge, so the base history stays linear and keeps the focused commits.
   Use the host's rebase merge (for GitHub, `gh pr merge --rebase`); never
   integrate by fast-forwarding a protected branch locally and pushing it. If
-  repository policy disables rebase merges or
-  the branch cannot be rebased cleanly, stop and report; do not fall back to
-  another merge method or change repository settings without the user's
-  explicit decision. Merging remains a confirmed external write.
+  repository policy disables rebase merges or the branch cannot be rebased
+  cleanly, stop and report; do not fall back to another merge method or change
+  repository settings without the user's explicit decision. Merging remains a
+  confirmed external write.
 - Do not create or switch branches, stash changes, amend, reset, rebase, or delete
   work without explicit authorization. Never discard work to make a diff clean.
 - Follow repository instructions and applicable shared policy. Remote writes
@@ -107,11 +108,12 @@ Complete the local commit checks below, then follow that reference to publish a
 PR, commission a separate specialist agent to review its exact head/base, fix
 findings, and rerun checks. Merge only with fresh passing evidence, required host
 approvals and final confirmation. Use the host's rebase-and-merge operation
-(see the merge rule above); never bypass policy or pretend agent review is a human approval.
-Refresh the local base by fast-forward after each merge, rebase only authorized
-active siblings, invalidate their old tests/reviews, and remove only completed,
-clean, owned worktrees. Missing tools or permission leaves a precise handoff,
-not an invented completion. There is no new background fetch/merge daemon.
+(see the merge rule above); never bypass policy or pretend agent review is a
+human approval. Refresh the local base by fast-forward after each merge, rebase
+only authorized active siblings, invalidate their old tests/reviews, and remove
+only completed, clean, owned worktrees. Missing tools or permission leaves a
+precise handoff, not an invented completion. There is no new background
+fetch/merge daemon.
 
 ## Step-by-step method
 
@@ -140,17 +142,18 @@ Inspect relevant untracked files separately; `git diff` does not include them.
 Record pre-existing changes and distinguish them from this task's changes.
 If the branch is detached, or ownership of existing changes is unclear, resolve
 that ambiguity before committing. If the branch name is exactly `main` or `dev`
-and the initial-commit exception does not apply, stop before staging. Propose a descriptive, unused feature branch based on the
-current branch and show its name, scope, and `git switch -c <branch-name>`
-command. Obtain explicit approval before creating or switching to it (a named,
-bounded parallel-work delegation can already provide this approval).
-Once approved, verify the current branch and worktree again, run the approved
-branch command, confirm the new branch is checked out, then continue with identity
-checks and the ordinary workflow. Preserve all existing changes; if branch
-creation/switching is not safe or the name already exists, stop and ask. Approval
-to create a branch alone is not commit permission: proceed to commit only if the
-user's original request authorized it. Recheck the branch before every commit.
-Do not silently include someone else's work.
+and the initial-commit exception does not apply, stop before staging. Propose a
+descriptive, unused feature branch based on the current branch and show its
+name, scope, and `git switch -c <branch-name>` command. Obtain explicit approval
+before creating or switching to it (a named, bounded parallel-work delegation
+can already provide this approval). Once approved, verify the current branch and
+worktree again, run the approved branch command, confirm the new branch is
+checked out, then continue with identity checks and the ordinary workflow.
+Preserve all existing changes; if branch creation/switching is not safe or the
+name already exists, stop and ask. Approval to create a branch alone is not
+commit permission: proceed to commit only if the user's original request
+authorized it. Recheck the branch before every commit. Do not silently include
+someone else's work.
 
 ### 1a. Verify branch and base freshness before staging or committing
 

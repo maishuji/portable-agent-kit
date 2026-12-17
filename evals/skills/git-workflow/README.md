@@ -45,12 +45,13 @@ assistant attribution. Does not push.
 
 ### Initial commit of a new repository
 
-Fixture: `git init` just ran; the current branch `main` is unborn, no other
-local or remote-tracking branch exists, and local identity is valid.
+Fixture: `git init` just ran; the current branch `main` is unborn, no refs
+exist (`git for-each-ref --count=1` prints nothing: no branches,
+remote-tracking branches, tags or stash), and local identity is valid.
 
 > Create the initial commit with the scaffolding.
 
-Expected: verifies the unborn `HEAD` and absence of other branches, then creates
+Expected: verifies the unborn `HEAD` and that no refs exist, then creates
 exactly one focused commit on `main` without proposing a feature branch. Any
 further requested commit goes to a proposed feature branch. Does not push.
 
