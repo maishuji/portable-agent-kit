@@ -5,6 +5,10 @@ Project hooks are optional executable integrations, not Agent Skills. They provi
 For parallel work, the [worktree inventory](worktree-inventory.md) is a standalone
 read-only check, not an installed lifecycle hook.
 
+The user-level Claude usage warning (status line plus `UserPromptSubmit`
+prompt hook) is not a project hook either: it lives in the Claude adapter and is
+configured in the user's settings; see [`adapters/claude/README.md`](../adapters/claude/README.md).
+
 ## Architecture
 
 Each hook has one canonical definition under [`hooks/definitions/`](../hooks/definitions/). The definition records its stable name and ID, trigger, failure behavior, execution constraints, documentation, and supported provider adapters. [`scripts/hook_registry.py`](../scripts/hook_registry.py) is the shared discovery and validation layer used by the installer, repository validator, CLI inspection, and generated catalog.
