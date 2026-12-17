@@ -25,7 +25,9 @@ Trigger examples:
 - Automatically committing whenever files change.
 - Combining unrelated cleanup with the requested task.
 - Managing releases, rewriting history, or publishing changes by default.
-- Committing directly to the protected `main` or `dev` branches, even when asked.
+- Committing directly to the protected `main` or `dev` branches, even when asked
+  (sole exception: the initial commit of a brand-new repository, below).
+- Merging pull requests with merge commits or squash merges.
 - Changing the user's identity, Git configuration, hooks, or signing policy.
 
 ## Inputs and outputs
@@ -59,6 +61,26 @@ branch freshness and worktree disposition.
   user's original request explicitly authorized the commit sequence. If the
   proposed branch already exists or changes cannot safely be carried over, stop
   and ask; do not reset, stash, overwrite, or switch to another branch silently.
+- **Initial-commit exception.** The only permitted commit on `main` or `dev` is
+  the very first commit of a brand-new repository, because no base exists yet
+  to branch from. It applies only when all of these hold: the current branch is
+  unborn (`git rev-parse --verify --quiet HEAD` fails), the repository has no
+  refs at all, so no branches, remote-tracking branches, tags or stash
+  (`git for-each-ref --count=1` prints nothing), and the user explicitly asked
+  for the commit. For a clone of an empty remote, check with `git ls-remote
+  --heads <remote>` that the remote is still empty before the confirmed push. Create exactly one commit there, following every other rule
+  (identity, staging, message, validation). Afterwards the branch is protected
+  as usual: all further work goes to feature branches. Pushing it remains a
+  separate confirmed external write. If any condition is false or uncertain,
+  use the protected-branch handoff above.
+- **Merge pull requests with rebase-and-merge only**, never a merge commit or a
+  squash merge, so the base history stays linear and keeps the focused commits.
+  Use the host's rebase merge (for GitHub, `gh pr merge --rebase`); never
+  integrate by fast-forwarding a protected branch locally and pushing it. If
+  repository policy disables rebase merges or
+  the branch cannot be rebased cleanly, stop and report; do not fall back to
+  another merge method or change repository settings without the user's
+  explicit decision. Merging remains a confirmed external write.
 - Do not create or switch branches, stash changes, amend, reset, rebase, or delete
   work without explicit authorization. Never discard work to make a diff clean.
 - Follow repository instructions and applicable shared policy. Remote writes
@@ -84,8 +106,8 @@ simultaneous merges. Pause workers before rebasing their branches.
 Complete the local commit checks below, then follow that reference to publish a
 PR, commission a separate specialist agent to review its exact head/base, fix
 findings, and rerun checks. Merge only with fresh passing evidence, required host
-approvals and final confirmation. Prefer the host's rebase-and-merge operation
-when allowed; never bypass policy or pretend agent review is a human approval.
+approvals and final confirmation. Use the host's rebase-and-merge operation
+(see the merge rule above); never bypass policy or pretend agent review is a human approval.
 Refresh the local base by fast-forward after each merge, rebase only authorized
 active siblings, invalidate their old tests/reviews, and remove only completed,
 clean, owned worktrees. Missing tools or permission leaves a precise handoff,
@@ -99,7 +121,8 @@ Set the working directory explicitly for every command. In a multi-folder
 workspace, treat each Git repository independently; never stage or commit in a
 neighboring repository by accident. Check the current branch before staging or
 committing and refuse commits on the exact branch names `main` and `dev`, even
-if the user asks for a direct commit.
+if the user asks for a direct commit, unless the initial-commit exception
+applies.
 
 Read repository instructions and inspect:
 
@@ -116,8 +139,8 @@ git --no-pager log -n 5 --oneline
 Inspect relevant untracked files separately; `git diff` does not include them.
 Record pre-existing changes and distinguish them from this task's changes.
 If the branch is detached, or ownership of existing changes is unclear, resolve
-that ambiguity before committing. If the branch name is exactly `main` or `dev`,
-stop before staging. Propose a descriptive, unused feature branch based on the
+that ambiguity before committing. If the branch name is exactly `main` or `dev`
+and the initial-commit exception does not apply, stop before staging. Propose a descriptive, unused feature branch based on the
 current branch and show its name, scope, and `git switch -c <branch-name>`
 command. Obtain explicit approval before creating or switching to it (a named,
 bounded parallel-work delegation can already provide this approval).
@@ -254,7 +277,8 @@ claim a check passed unless it actually ran and passed.
 
 Stage explicit paths; use hunk-level staging when one file contains multiple
 concerns. Do not use `git add .`, `git add -A`, or `git commit -a` by default.
-Never stage or commit on `main` or `dev`. If currently on either branch, return
+Never stage or commit on `main` or `dev` (except under the initial-commit
+exception). If currently on either branch, return
 to the protected-branch handoff in step 1 and obtain approval to create and
 switch to a feature branch before staging. Check the current branch before
 staging and again immediately before each commit.
@@ -376,7 +400,8 @@ intended-base freshness result, and effective identity immediately before each
 commit. If the branch is stale, merged, behind/diverged, or its requested
 freshness cannot be verified, stop and report the evidence rather than committing
 on it. If the current branch is `main` or `dev`, stop without committing and use
-the step 1 protected-branch handoff. After explicit branch-switch approval,
+the step 1 protected-branch handoff, unless the initial-commit exception still
+holds. After explicit branch-switch approval,
 verify the new feature branch before continuing. A prior explicit request to
 commit the defined sequence remains valid after the approved branch switch; an
 approval to switch branches alone does not authorize a commit. On an allowed
