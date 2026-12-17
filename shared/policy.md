@@ -28,6 +28,40 @@ repository.
   the combination of independently tested changes, or grant permission to act.
 - This scope does not override the separate external-write approval below.
 
+## Sub-agent model selection
+
+When delegating to a sub-agent, worker, or reviewer, the parent agent chooses
+its model deliberately instead of defaulting to the most capable one. Weigh task
+complexity, required quality, and cost against the models and plan actually
+available:
+
+- Use a lighter, cheaper tier for easy or medium work: searches, file
+  inventories, mechanical edits, routine tests, summaries, and well-specified
+  changes.
+- Reserve the most capable tier for work where quality or reasoning depth
+  matters: architecture and cross-cutting design, subtle debugging,
+  security-sensitive or independent reviews, and polished deliverables (for
+  example, bringing a website's design to professional grade).
+- On a usage-limited subscription, prefer the lighter tiers whenever they are
+  likely to succeed, and escalate only when a lighter attempt fails or the task
+  clearly needs it.
+- Quality-critical work keeps the capable tier even when quota is tight; if
+  usage is too high for it, ask the owner instead of silently downgrading.
+- The owner's explicit model preference always wins. Do not hard-code a
+  provider or model name in portable skills; name the tier and let the active
+  host map it to an available model.
+- Briefly state the chosen tier and why when delegating non-trivial work.
+
+## Usage-limit awareness
+
+When the host exposes subscription usage, warn the owner once when the shortest
+limit window (for example, a five-hour window) reaches 80%, before starting or
+delegating further large work. Suggest smaller-scope or lighter-model options.
+Never guess usage that the host does not expose. Today neither Claude Code nor
+Codex exposes usage to the agent itself. Their adapters document status lines
+that show it to the owner; for Claude Code, a prompt hook also passes the
+warning to the agent (`adapters/claude/README.md`).
+
 ## External write approval
 
 Agents must not perform external writes by default. An external write is any
