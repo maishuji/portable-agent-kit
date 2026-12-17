@@ -55,3 +55,24 @@ the target client after installing the local marketplace entry.
 The canonical skill installer remains separate: it targets skill directories,
 not plugin marketplaces. It must never be run with a plugin directory or
 symlinked skill destination as though they were equivalent.
+
+## Usage-limit status line
+
+Codex has no hook for subscription usage, but its TUI footer can show the
+five-hour and weekly limits, and `/status` gives a breakdown on demand. Codex
+also prints its own "Heads up, you have less than N% of your 5h limit left"
+notice; its thresholds are not documented, so do not rely on it firing at 80%.
+To keep the shortest window visible, set the ordered footer items in
+`~/.codex/config.toml` (the list replaces the default footer, so keep the items
+you still want):
+
+```toml
+[tui]
+status_line = ["model-with-reasoning", "current-dir", "git-branch", "context-remaining", "five-hour-limit", "weekly-limit"]
+```
+
+`tui.status_line` is documented as an ordered array of item IDs (`null`
+disables it). The item IDs above were taken from codex-cli 0.173.0, which also
+offers `model`, `context-used`, `used-tokens` and `fast-mode`, among others;
+recheck them after upgrading. Unlike the Claude status line, this shows the
+percentage without a coloured 80% warning.
