@@ -33,6 +33,8 @@ from usage_common import (  # noqa: E402
 )
 
 MARKER_MAX_AGE_SECONDS = 8 * 24 * 3600
+# Reset times a few minutes apart belong to the same window; tolerate jitter.
+SAME_WINDOW_SECONDS = 300
 
 
 def _marker_path(directory: Path, session_id: str) -> Path:
@@ -68,7 +70,9 @@ def notice(
     session_id = session_id if isinstance(session_id, str) and session_id else "unknown"
     marker = _marker_path(directory, session_id)
     seen = read_json(marker)
-    if num(seen.get("resets_at")) == resets_at and (num(seen.get("level")) or 0) >= level:
+    seen_reset = num(seen.get("resets_at"))
+    same_window = seen_reset is not None and abs(seen_reset - resets_at) < SAME_WINDOW_SECONDS
+    if same_window and (num(seen.get("level")) or 0) >= level:
         return None
     write_json_atomic(marker, {"resets_at": resets_at, "level": level})
     _cleanup_markers(directory, now)

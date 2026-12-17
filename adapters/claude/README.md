@@ -21,7 +21,11 @@ agent. Two small scripts in [`usage/`](usage/) bridge that gap:
 
 Override the threshold with `USAGE_WARN_PERCENT`. Claude Code sends
 `rate_limits` only to Pro/Max subscribers, after the first response of a
-session; missing values are omitted, never guessed.
+session; missing values are omitted, never guessed. Only the five-hour window (the
+shortest) triggers warnings; the seven-day figure is shown for information.
+The cache is shared by every Claude Code session of the local user, so with
+several Claude accounts or `CLAUDE_CONFIG_DIR` profiles, one account's usage
+can trigger the notice in another's sessions.
 
 Parallel sessions are safe: the cache is written atomically (temporary file and
 rename), and each session keeps its own "already warned" marker, so every
