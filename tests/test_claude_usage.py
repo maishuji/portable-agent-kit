@@ -6,8 +6,8 @@ import importlib.util
 import json
 import os
 import subprocess
-import tempfile
 import sys
+import tempfile
 import unittest
 import unittest.mock
 from pathlib import Path
@@ -26,9 +26,11 @@ def _load(name: str, path: Path):
     return module
 
 
+_saved_path = list(sys.path)
 statusline = _load("usage_statusline", SCRIPT)
 hook = _load("usage_prompt_hook", HOOK)
-common = sys.modules["usage_common"]
+common = sys.modules.pop("usage_common")
+sys.path[:] = _saved_path  # the scripts add their own directory; do not leak it
 
 NOW = 1_000_000.0
 
@@ -43,6 +45,20 @@ def payload(five: float | None, week: float | None = 10.0) -> dict:
 
 
 class UsageStatuslineTests(unittest.TestCase):
+    def setUp(self) -> None:
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.cache = Path(temp.name)
+
+    def run_cli(self, stdin: str, script: Path = SCRIPT) -> str:
+        result = subprocess.run(
+            [sys.executable, str(script)], input=stdin, capture_output=True,
+            text=True, check=True,
+            env={"USAGE_WARN_PERCENT": "80", "PAK_USAGE_CACHE_DIR": str(self.cache),
+                 "PATH": os.environ.get("PATH", "")},
+        )
+        return result.stdout
+
     def test_below_threshold_has_no_warning(self) -> None:
         line = statusline.render(payload(79.4), now=NOW, threshold=80)
         self.assertIn("5h 79% (resets in 1h30)", line)
@@ -93,27 +109,12 @@ class UsageStatuslineTests(unittest.TestCase):
         with unittest.mock.patch.dict("os.environ", {"USAGE_WARN_PERCENT": "70"}):
             self.assertEqual(common.threshold(), 70.0)
 
-    def setUp(self) -> None:
-        temp = tempfile.TemporaryDirectory()
-        self.addCleanup(temp.cleanup)
-        self.cache = Path(temp.name)
-
-    def run_cli(self, stdin: str, script: Path = SCRIPT) -> str:
-        result = subprocess.run(
-            [sys.executable, str(script)], input=stdin, capture_output=True,
-            text=True, check=True,
-            env={"USAGE_WARN_PERCENT": "80", "PAK_USAGE_CACHE_DIR": str(self.cache),
-                 "PATH": os.environ.get("PATH", "")},
-        )
-        return result.stdout
-
     def test_cli_never_crashes_on_invalid_input(self) -> None:
         for stdin in ("not json", "[]", '{"model": 3}', '{"rate_limits": {"five_hour": {"used_percentage": 1e400}}}'):
             self.assertNotIn("⚠", self.run_cli(stdin))
 
     def test_cli_warns_on_high_usage(self) -> None:
         self.assertIn("⚠", self.run_cli(json.dumps(payload(85.0))))
-
 
     def test_cli_saves_cache_for_the_hook(self) -> None:
         self.run_cli(json.dumps(payload(85.0)))
@@ -182,6 +183,38 @@ class UsagePromptHookTests(unittest.TestCase):
     def test_corrupt_cache_is_ignored(self) -> None:
         (self.cache / common.CACHE_FILENAME).write_text("{oops")
         self.assertIsNone(self.notice())
+
+    def test_high_threshold_uses_a_single_level(self) -> None:
+        self.cache_usage(97.0)
+        notice = lambda: hook.notice(  # noqa: E731
+            {"session_id": "s"}, now=NOW, directory=self.cache, threshold=96
+        )
+        self.assertIsNotNone(notice())
+        self.assertIsNone(notice())
+
+    def test_threshold_change_mid_window_does_not_repeat(self) -> None:
+        self.cache_usage(85.0)
+        self.assertIsNotNone(self.notice())
+        lower = hook.notice({"session_id": "s1"}, now=NOW, directory=self.cache, threshold=70)
+        self.assertIsNone(lower)
+        higher = hook.notice({"session_id": "s2"}, now=NOW, directory=self.cache, threshold=90)
+        self.assertIsNone(higher)
+
+    def test_small_reset_jitter_is_the_same_window(self) -> None:
+        self.cache_usage(85.0, resets_at=NOW + 3600)
+        self.assertIsNotNone(self.notice())
+        self.cache_usage(86.0, resets_at=NOW + 3600 + 60)
+        self.assertIsNone(self.notice())
+
+    def test_old_markers_are_cleaned_up(self) -> None:
+        stale = self.cache / "usage-warned" / "old.json"
+        stale.parent.mkdir(parents=True)
+        stale.write_text("{}")
+        old = NOW - hook.MARKER_MAX_AGE_SECONDS - 10
+        os.utime(stale, (old, old))
+        self.cache_usage(85.0)
+        self.assertIsNotNone(self.notice())
+        self.assertFalse(stale.exists())
 
     def test_cli_outputs_additional_context_json(self) -> None:
         self.cache_usage(90.0, resets_at=10**12)

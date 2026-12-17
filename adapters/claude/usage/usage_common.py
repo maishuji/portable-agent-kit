@@ -39,6 +39,7 @@ def threshold() -> float:
 
 
 def cache_dir() -> Path:
+    # PAK_USAGE_CACHE_DIR is a test/debug override; normal use needs no setup.
     override = os.environ.get("PAK_USAGE_CACHE_DIR")
     if override:
         return Path(override)
