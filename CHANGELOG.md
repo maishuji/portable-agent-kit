@@ -9,6 +9,9 @@ and this project follows [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Added a Claude Code usage warning: a status line showing five-hour and weekly subscription usage with a warning from 80%, and a `UserPromptSubmit` hook that tells the agent once per session, level (80%, 95%) and window, safe for parallel sessions.
+- Documented the Codex `tui.status_line` footer items for the five-hour and weekly limits.
+- Added shared policy rules for choosing sub-agent model tiers by complexity, quality and cost, and for warning the owner at 80% of the shortest usage window.
 - Added `story-structuring` for fictional worlds, characters, and plots, with a reusable workspace template and behavioral evaluation scenarios.
 - Added a `mermaid-diagrams` skill for narrow, readable diagrams, C4-style architecture views, concise sequences, semantic and accessible color guidance, and explicit renderer-validation limits.
 - Added a Codex adapter that builds an explicit-version, skills-only Agent Plugin from complete canonical skill directories.
@@ -21,6 +24,8 @@ and this project follows [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Made rebase-and-merge the only pull request merge method in `git-workflow`; if the host disallows it, the agent stops and reports instead of falling back to merge commits or squash.
+- Allowed one exception to the `git-workflow` protected-branch rule: the first commit of a brand-new repository with an unborn `HEAD`, no refs and an explicit request.
 - Extended the `git-workflow` no-attribution rule to pull request titles, descriptions and review comments, overriding tool or harness defaults, with a matching behavioral evaluation scenario.
 - Added an installer `--link` mode that installs relative symlinks to canonical skills, converts existing copies only with `--replace` (backing up differing ones), refuses Git-tracked destinations and foreign links, and warns when a link is not ignored by Git.
 - Extended `git-workflow` with an opt-in parallel PR workflow, independent review, serialized integration, and safe worktree cleanup guidance.
