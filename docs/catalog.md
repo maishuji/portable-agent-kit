@@ -75,7 +75,9 @@ justified design patterns. Writes focused unit/regression tests only when author
 Plans small, focused Conventional Commits with meaningful message bodies,
 verified repository-local identity, and no co-author or assistant attribution.
 Checks that the working branch and intended base are still current before staging
-and committing, and never commits directly on protected `main` or `dev` branches.
+and committing, and never commits directly on protected `main` or `dev` branches,
+except the very first commit of a brand-new repository. Pull requests are merged
+with rebase-and-merge only, to keep history linear.
 
 - **Use when:** implementing incremental work, preparing commits, or coordinating authorized parallel worktrees, reviewed PRs and integration.
 - **Do not use when:** publishing releases or rewriting history without authorization; loading the skill does not authorize commits, PR mutations or pushes.
@@ -118,6 +120,18 @@ sequence and C4-style architecture diagrams.
 - **Required capabilities:** `read-only`, bounded `code-execution` for checks, and authorized `file-editing` for documentation changes.
 - **Source:** [`skills/documentation/`](../skills/documentation/)
 - **Evaluation:** positive, negative, and edge-case scenarios with an eight-item rubric in [`evals/skills/documentation/`](../evals/skills/documentation/). Mermaid rendering and behavioral evaluations are separate from the structural validator.
+
+### `mermaid-diagrams`
+
+Creates, reviews and simplifies readable Mermaid diagrams for narrow Markdown
+viewers: C4-style structure, sequences, data models and lifecycles, with width
+budgets measured from the rendered output and honest renderer validation.
+
+- **Use when:** drawing or repairing architecture, interaction or data-model diagrams, or making a wide diagram readable.
+- **Do not use when:** restructuring a README or general documentation (use `documentation`), or when concise prose is clearer than a diagram.
+- **Required capabilities:** `read-only`, bounded `code-execution` for render checks, and authorized `file-editing` for diagram files.
+- **Source:** [`skills/mermaid-diagrams/`](../skills/mermaid-diagrams/)
+- **Evaluation:** [behavioral scenarios](../evals/skills/mermaid-diagrams.md).
 
 ### `rust-tdd`
 
@@ -171,6 +185,10 @@ ratings, and explicit limits on pronunciation and learning-effectiveness claims.
 - [`kos-ports-integration/`](../skills/kos-ports-integration/) — kos-ports dependencies, compatibility, linking, and licensing. Evaluation: [`evals/skills/kos-ports-integration/`](../evals/skills/kos-ports-integration/).
 - [`kos-deploy-debug/`](../skills/kos-deploy-debug/) — dcload IP/serial, `dc-tool`, PC I/O, exceptions, and GDB-over-dcload. Evaluation: [`evals/skills/kos-deploy-debug/`](../evals/skills/kos-deploy-debug/).
 - [`dreamcast-hardware/`](../skills/dreamcast-hardware/) — SH-4, PowerVR, AICA, Maple, VMU, storage, networking, and video analysis. Evaluation: [`evals/skills/dreamcast-hardware/`](../evals/skills/dreamcast-hardware/).
+
+## GP2X skills
+
+- [`gp2x-handhelds/`](../skills/gp2x-handhelds/) — GP2X F100/F200, Wiz and Caanoo: toolchains, SDL behavior, input/display/audio quirks, performance limits and deployment. Evaluation: not yet written.
 
 When adding an asset, include:
 
