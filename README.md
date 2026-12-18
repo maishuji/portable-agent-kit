@@ -1,110 +1,127 @@
 # Agent-agnostic skills and agents
 
-A portable collection of reusable agent skills and specialist agent profiles.
+A portable collection of reusable agent skills, specialist agent profiles and
+shared rules, written once and installed into Claude Code, Codex, Zed or any
+client that reads `SKILL.md` skills.
 
-## How the pieces connect
+## Getting Started
 
-```mermaid
-flowchart TB
-    contributor([Contributor])
+You need Git and Python 3; the tools use only the standard library.
 
-    subgraph canonical["Canonical, provider-neutral source"]
-        direction LR
-        agents["Agent profiles<br/>agents/*/agent.md"]
-        skills["Skills<br/>skills/*/SKILL.md"]
-        shared["Shared guidance"]
-        principles["principles.md<br/>values"]
-        policy["policy.md<br/>mandatory rules"]
-        boundaries["tool-boundaries.md<br/>capabilities"]
+1. Clone the kit and list the available skills:
 
-        shared --> principles
-        shared --> policy
-        shared --> boundaries
-    end
+   ```sh
+   git clone git@github.com:maishuji/portable-agent-kit.git
+   cd portable-agent-kit
+   python3 scripts/install_skills.py --list
+   ```
 
-    contributor --> canonical
-    policy ==>|must follow| agents
-    policy ==>|must follow| skills
-    principles -.-> agents
-    boundaries -.-> agents
-    boundaries -.-> skills
+2. Preview, then install a skill into your client's skills directory. This
+   example uses `~/.agents/skills`, the personal directory read by Zed; see
+   [compatibility](docs/compatibility.md) for other clients:
 
-    agents --> adapters["Provider adapters<br/>adapters/"]
-    skills --> adapters
-    policy ==>|preserve rules| adapters
-    adapters --> providers["Codex • Claude • Copilot"]
+   ```sh
+   python3 scripts/install_skills.py --skill git-workflow --destination ~/.agents/skills --dry-run
+   python3 scripts/install_skills.py --skill git-workflow --destination ~/.agents/skills
+   ```
 
-    agents --> agent_evals["Agent evaluations<br/>evals/agents/"]
-    skills --> skill_evals["Skill evaluations<br/>evals/skills/"]
-    agent_evals --> behavior["Behavioral evaluations<br/>prompts + rubrics"]
-    skill_evals --> behavior
+3. Start a new agent conversation and ask, for example, "Split these changes
+   into focused commits." The agent loads `git-workflow` when the request
+   matches its description.
 
-    validator["Structural validator<br/>scripts/validate_repository.py"] --> structure["Required files<br/>frontmatter + names"]
-    docs["Documentation<br/>docs/ + README + CONTRIBUTING"] -.-> contributor
-    behavior --> confidence["Evidence for review"]
-    structure --> confidence
+The installer never overwrites a differing copy without `--replace`, and it does
+not configure your client. See [distribution](docs/distribution.md) for every
+option.
 
-    classDef source fill:#e8f1ff,stroke:#3973c6,stroke-width:1.5px,color:#102a43
-    classDef shared fill:#fff3cd,stroke:#b7791f,stroke-width:1.5px,color:#5f370e
-    classDef policy fill:#ffe0b2,stroke:#c05621,stroke-width:3px,color:#431407
-    classDef delivery fill:#e7f6ec,stroke:#2f855a,stroke-width:1.5px,color:#1c4532
-    classDef checks fill:#f1e8ff,stroke:#805ad5,stroke-width:1.5px,color:#322659
-    classDef docs fill:#edf2f7,stroke:#718096,stroke-width:1.5px,color:#2d3748
+## Overview
 
-    class agents,skills source
-    class shared,principles,boundaries shared
-    class policy policy
-    class adapters,providers delivery
-    class agent_evals,skill_evals,behavior,validator,structure,confidence checks
-    class contributor,docs docs
-```
+The kit keeps one provider-neutral source and delivers it to several agent
+clients without creating a second copy to maintain.
 
-The thick arrows show where the shared policy is mandatory: agent profiles, skills, and provider adapters must preserve those rules.
+- **Skills** (`skills/`): 17 workflows, from everyday engineering
+  (`git-workflow`, `feature-validation`, `documentation`, `rust-tdd`,
+  `release-management`) to domain skills (Dreamcast/KOS, GP2X, language
+  learning, story writing). Browse them in the [catalog](docs/catalog.md).
+- **Agent profiles** (`agents/`): neutral role descriptions such as
+  `rust-validation-engineer`, projected into clients by adapters.
+- **Shared policy** (`shared/`): mandatory rules every skill and agent follows,
+  including confirmation before any external write, Conventional Commits,
+  protected `main`/`dev` branches, rebase-only merges, and choosing sub-agent
+  models by cost and complexity.
+- **Delivery tools**: a skill installer, provider adapters and opt-in hooks.
+- **Checks**: a structural validator and unit tests in CI, plus behavioral
+  evaluation scenarios.
 
-### Validation at a glance
+See [architecture](docs/architecture.md) for diagrams of how these parts fit
+together. The project follows Semantic Versioning; the latest release is
+`v0.2.0`, and unreleased changes are listed in the [changelog](CHANGELOG.md).
 
-| Layer | Source | Purpose | Runs with `validate_repository.py`? |
-| --- | --- | --- | --- |
-| Structural | `scripts/validate_repository.py` | Checks required agent and skill entry files, frontmatter, naming format, and duplicate names. | Yes |
-| Behavioral | `evals/agents/`, `evals/skills/` | Checks how agents and skills behave using prompts, tasks, expected outputs, permissions, and rubrics. | No |
+## Installation
 
-The repository validator is a fast structural integrity gate. It does not run agents, execute evaluation prompts, assess response quality, validate provider adapters, or publish changes. Behavioral evaluations are a separate layer and may be slower or require paid model runs.
+Pick how each destination receives skills:
 
-## Layout
+| Mode | Command flag | Use when |
+| --- | --- | --- |
+| Copy (default) | none | The skill is committed to a project or shared with other people. Rerun with `--replace` to update. |
+| Link | `--link` | The destination is on your machine only and ignored by Git; it always reflects the kit's working tree. |
 
-- [`skills/`](skills/) contains the canonical `SKILL.md` workflows.
-- [`agents/`](agents/) contains neutral Markdown agent profiles.
-- [`shared/`](shared/) contains principles, mandatory policies, boundaries, and references shared by both.
-- [`adapters/`](adapters/) contains optional provider-specific integrations, including [Codex skill-plugin packaging](adapters/codex/README.md) and [Zed](adapters/zed/README.md).
-- [`hooks/`](hooks/) contains canonical opt-in hook definitions and deterministic dispatchers; [hook architecture, setup, and security](docs/hooks.md) links to the human guides and [generated factual catalog](docs/generated/hooks-catalog.md).
-- [`evals/`](evals/) contains prompts, tasks, and rubrics for behavior checks.
-- [`docs/catalog.md`](docs/catalog.md) indexes the collection.
-- [`docs/versioning-and-releases.md`](docs/versioning-and-releases.md) defines the compatibility, Semantic Versioning, changelog, and release policy.
+Client-specific integrations live in [`adapters/`](adapters/README.md):
 
-The canonical content is provider-neutral. Client-specific discovery files should be generated or copied through an adapter and should not become a second source of truth.
+- **Claude Code**: optional project lint and unit-test hooks
+  ([hooks](docs/hooks.md)), and a status line plus prompt hook that warn you
+  and the agent at 80% of the five-hour usage limit
+  ([Claude adapter](adapters/claude/README.md)).
+- **Codex**: a builder for a skills-only Agent Plugin, and the usage-limit
+  footer setting ([Codex adapter](adapters/codex/README.md)).
+- **Zed**: an installer that projects an agent profile as a project skill
+  ([Zed adapter](adapters/zed/README.md)).
 
-## Status
+## Usage
 
-The collection includes reusable skills and the `rust-validation-engineer` profile. Add an asset only after defining its purpose, boundaries, examples, and evaluation criteria. Canonical profiles are not automatically registered as named agents; see the relevant provider adapter.
+- **Skills** activate when your request matches their description, or when you
+  invoke them by name if your client supports it (for example `/git-workflow`).
+- **Agent profiles** are role instructions, not automatically registered
+  agents. Install them through an adapter, such as the Zed installer.
+- **Project hooks** run deterministic project checks when the agent stops:
 
-## Shared guidance
+  ```sh
+  python3 scripts/install_hooks.py --list-hooks
+  python3 scripts/install_hooks.py --provider claude --project-root /path/to/project --hooks lint --dry-run
+  ```
 
-- [`shared/principles.md`](shared/principles.md) contains high-level values and decision principles.
-- [`shared/policy.md`](shared/policy.md) contains mandatory cross-agent behavior rules, including approval before external writes.
-- [`shared/tool-boundaries.md`](shared/tool-boundaries.md) defines abstract capabilities and permission boundaries.
+- **Parallel worktrees** can be inspected read-only with the
+  [worktree inventory](docs/worktree-inventory.md).
 
-## Validation
+The [documentation index](docs/README.md) lists every guide with suggested
+reading paths.
 
-Run the structural validator and unit suite with:
+## Development / Testing
 
-```bash
+Run the same checks as CI:
+
+```sh
 python3 scripts/generate_hook_catalog.py --check
 python3 scripts/validate_repository.py
 python3 -m unittest discover -s tests -p 'test_*.py'
 ```
 
-For behavioral checks, add or run the relevant tasks and rubrics under [`evals/`](evals/); they are intentionally separate from the structural script and unit suite.
+| Layer | Source | Checks | Runs in CI? |
+| --- | --- | --- | --- |
+| Structural | `scripts/validate_repository.py` | Required files, frontmatter, names, hook definitions and the generated catalog. | Yes |
+| Unit tests | `tests/` | Installer, adapters, hooks, usage warning and skill scripts. | Yes |
+| Behavioral | `evals/agents/`, `evals/skills/` | How agents and skills behave, using scenarios and rubrics. | No |
+
+The validator does not run agents or grade their answers. Behavioral
+evaluations are a separate, slower layer and may need paid model runs. See
+[tests](tests/README.md) and [evaluations](evals/README.md).
 
 ## Contributing
 
-See [`CONTRIBUTING.md`](CONTRIBUTING.md). The project is available under the [MIT License](LICENSE). Report vulnerabilities through the private process in [`SECURITY.md`](SECURITY.md).
+Read [`CONTRIBUTING.md`](CONTRIBUTING.md) before adding a skill, agent or hook.
+New assets need a defined purpose, boundaries, examples and evaluation
+scenarios. Report vulnerabilities privately as described in
+[`SECURITY.md`](SECURITY.md).
+
+## License
+
+Released under the [MIT License](LICENSE).
