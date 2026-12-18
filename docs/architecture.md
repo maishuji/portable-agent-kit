@@ -11,7 +11,7 @@ agent profiles; the shared policy binds both; two separate layers check them.
 
 ```mermaid
 flowchart TB
-    contributor["Person: Contributor"]
+    contributor["Contributor"]
 
     subgraph kit["Kit repository"]
         direction TB
@@ -56,8 +56,8 @@ flowchart TB
 
     clients["Agent clients"]
 
-    content --> installer
-    content --> adapters
+    content -->|source| installer
+    content -->|source| adapters
     installer -->|copy or link| clients
     adapters -->|package or project| clients
     hooks -->|project hooks| clients
@@ -92,7 +92,7 @@ sequenceDiagram
     A->>H: Push and open PR
     A->>R: Review the pinned head
     R-->>A: Findings
-    A->>O: Ask to merge
+    A->>O: Ask to merge, checks green
     O-->>A: Confirm
     A->>H: Rebase and merge
 ```
@@ -111,5 +111,7 @@ tier for quality-critical work such as independent reviews.
 ## Related pages
 
 - [Catalog](catalog.md) of every skill and agent.
-- [Shared policy](../shared/policy.md) for the full mandatory rules.
+- [Shared policy](../shared/policy.md) for the full mandatory rules, with
+  [principles](../shared/principles.md) and
+  [tool boundaries](../shared/tool-boundaries.md).
 - [Versioning and releases](versioning-and-releases.md) for the compatibility contract.
