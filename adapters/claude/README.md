@@ -19,6 +19,37 @@ agent. Two small scripts in [`usage/`](usage/) bridge that gap:
   owner and switches to lighter models and smaller scope, as required by
   `shared/policy.md`.
 
+The sequence below shows how the usage figure travels from the status line to
+the agent:
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant C as Claude Code
+    participant S as Status line
+    participant F as Cache file
+    participant H as Prompt hook
+    C->>S: Session data with usage
+    S-->>C: Status text
+    S->>F: Save 5-hour usage
+    Note over C: User sends a prompt
+    C->>H: Prompt event
+    H->>F: Read usage
+    alt 80% or more
+        H-->>C: Usage notice
+    else Below 80%
+        H-->>C: Nothing
+    end
+```
+
+| # | Detail |
+| --- | --- |
+| 1 | `rate_limits.five_hour` and `seven_day`, sent only to Pro/Max subscribers. |
+| 2 | Yellow warning from 80%, red from 95%. |
+| 3 | Atomic write to `claude-usage.json`; skipped when unchanged. |
+| 6 | Once per session, level (80%, 95%) and window; the agent then tells the owner and uses lighter models. |
+| 7 | No output, so no tokens are added. |
+
 Override the threshold with `USAGE_WARN_PERCENT`. Claude Code sends
 `rate_limits` only to Pro/Max subscribers, after the first response of a
 session; missing values are omitted, never guessed. Only the five-hour window (the
