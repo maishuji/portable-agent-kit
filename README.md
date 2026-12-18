@@ -40,8 +40,8 @@ clients without creating a second copy to maintain.
 
 - **Skills** (`skills/`): 17 workflows, from everyday engineering
   (`git-workflow`, `feature-validation`, `documentation`, `rust-tdd`,
-  `release-management`) to domain skills (Dreamcast/KOS, GP2X, language
-  learning, story writing). Browse them in the [catalog](docs/catalog.md).
+  `release-management`) to domain skills (Dreamcast/KOS, GP2X,
+  `mnemonic-evaluator` for language learning, `story-structuring` for fiction). Browse them in the [catalog](docs/catalog.md).
 - **Agent profiles** (`agents/`): neutral role descriptions such as
   `rust-validation-engineer`, projected into clients by adapters.
 - **Shared policy** (`shared/`): mandatory rules every skill and agent follows,
@@ -97,7 +97,8 @@ reading paths.
 
 ## Development / Testing
 
-Run the same checks as CI:
+Run the checks CI runs (the validator also checks the hook catalog; the first
+command gives a clearer message when only the catalog is stale):
 
 ```sh
 python3 scripts/generate_hook_catalog.py --check
