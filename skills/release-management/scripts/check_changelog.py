@@ -18,6 +18,9 @@ example ``git show vX.Y.Z:CHANGELOG.md``.
 
 Exit status: 0 ready, 1 a check failed, 2 usage or read error. Standard
 library only; repositories with another changelog format should not use it.
+
+Limitation: lines inside fenced code blocks are not special, so a ``## ``
+heading in a fence ends the section and ``- `` lines in a fence count as entries.
 """
 
 from __future__ import annotations
