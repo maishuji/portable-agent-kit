@@ -78,7 +78,9 @@ earlier ones stay installed and are listed in the error; rerunning is safe.
 ### Recommended layout
 
 For a machine-local setup with several clients (for example Claude Code and Codex,
-directly or through Zed's ACP), use **one link per skill in each client's folder**:
+directly or through Zed's ACP), use **one link per skill in each client's folder**. The example assumes the
+project and the kit are sibling folders (`~/Workplace/project` and
+`~/Workplace/portable-agent-kit`):
 
 ```text
 project/
@@ -97,7 +99,7 @@ Why this layout, and not the alternatives:
 
 | Option | Why not chosen |
 | --- | --- |
-| Copies in each folder | Copies drift: a 2026-12-19 scan found 73 of 83 copies out of date. |
+| Copies in each folder | Copies drift: on the author's machine (2026-12-19), most installed copies no longer matched the kit. |
 | Links in `.agents/skills/` only | Claude Code does not read it, so Claude sees no skill. |
 | `.claude/skills` as one link to `../.agents/skills` | Fewer links, but every client must get the same skills, and one broken link hides all skills from Claude. |
 | A client plugin per agent | One more packaging format per client to maintain; skills become global instead of chosen per project. |
