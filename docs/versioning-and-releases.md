@@ -159,7 +159,8 @@ A maintainer release follows this sequence:
 5. **Tag:** create and verify the authorized local annotated tag. Tag creation
    does not authorize a push.
 6. **Handoff and publish:** review the exact repository, identities, tag/SHA,
-   notes, assets, and external operations. Push the one tag, then publish with
+   notes, assets, and external operations. The maintainer pushes the one tag,
+   then publishes with
    the changelog section as notes and `--verify-tag`, never with generated
    notes or a tag created by the host. The version-one skill stops at the
    handoff; maintainers publish through an explicitly authorized process.
@@ -182,11 +183,13 @@ python3 skills/release-management/scripts/check_changelog.py X.Y.Z
 
 The changelog check fails when the `## [X.Y.Z] - YYYY-MM-DD` section is
 missing or empty, when `Unreleased` still has entries, or when the comparison
-link is missing. Publish the notes from its output:
+link is missing. Publish the notes from its output, chained with `&&` so a
+failed check never publishes empty notes:
 
 ```sh
-python3 skills/release-management/scripts/check_changelog.py X.Y.Z --print-notes > notes.md
-gh release create vX.Y.Z --verify-tag --title vX.Y.Z --notes-file notes.md
+notes="$(mktemp)" &&
+python3 skills/release-management/scripts/check_changelog.py X.Y.Z --print-notes > "$notes" &&
+gh release create vX.Y.Z --verify-tag --title vX.Y.Z --notes-file "$notes"
 ```
 
 The [release check workflow](../.github/workflows/release-check.yml) runs the

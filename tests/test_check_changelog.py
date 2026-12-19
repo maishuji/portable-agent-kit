@@ -79,6 +79,11 @@ class CheckChangelogTests(unittest.TestCase):
         text = READY.replace("1.2.0", "2.0.0-rc.1").replace("## Unreleased", "## [Unreleased]")
         self.assertEqual(self.problems(text, "2.0.0-rc.1"), [])
 
+    def test_crlf_and_build_metadata(self) -> None:
+        self.assertEqual(self.problems(READY.replace("\n", "\r\n")), [])
+        text = READY.replace("1.2.0", "1.2.0+build.5")
+        self.assertEqual(self.problems(text, "1.2.0+build.5"), [])
+
     def run_cli(self, *args: str, stdin: str = READY) -> subprocess.CompletedProcess:
         return subprocess.run(
             [sys.executable, str(SCRIPT), *args], input=stdin,
@@ -95,6 +100,12 @@ class CheckChangelogTests(unittest.TestCase):
         self.assertEqual(result.returncode, 1)
         self.assertEqual(result.stdout, "")
         self.assertIn("missing section", result.stderr)
+
+    def test_cli_success_without_notes_prints_to_stderr_only(self) -> None:
+        result = self.run_cli("1.2.0", "--file", "-")
+        self.assertEqual(result.returncode, 0)
+        self.assertEqual(result.stdout, "")
+        self.assertIn("ready for 1.2.0", result.stderr)
 
     def test_cli_usage_errors(self) -> None:
         self.assertEqual(self.run_cli("1.2", "--file", "-").returncode, 2)

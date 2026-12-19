@@ -106,7 +106,7 @@ give the detail for each step.
    reviewed workflow; gates run on the commit that lands on the base (step 5).
 4. **Tag:** annotated `vX.Y.Z` on that exact commit, never created by the host
    (step 6).
-5. **Handoff:** push that one tag, then publish with the changelog section as
+5. **Handoff:** propose pushing that one tag, then publishing with the changelog section as
    notes (step 7).
 6. **Verify:** tag type and target, hosted notes equal the changelog section
    (step 8).
@@ -209,8 +209,9 @@ repository's established changelog or release-intent workflow. **For a Keep a
 Changelog-style file, the version section is release-blocking:** move reviewed
 `Unreleased` entries to `## [X.Y.Z] - YYYY-MM-DD`, restore an empty
 `Unreleased`, update comparison links, and run
-`python3 scripts/check_changelog.py X.Y.Z` (in this skill's directory) against
-the changelog. Do not create a tag or hand off publication while it fails. Do
+`python3 <skill-dir>/scripts/check_changelog.py X.Y.Z --file CHANGELOG.md`
+from the repository root, where `<skill-dir>` is this skill's installed
+directory. Do not create a tag or hand off publication while it fails. Do
 not impose that structure on a different established format, duplicate
 a generator-owned history, or invent a changelog where policy intentionally uses
 another durable release record. For a first changelog, reconstruct only notable
@@ -279,9 +280,15 @@ shows, for each proposed operation:
 - whether the operation would push a tag, create a draft, upload assets, publish
   a release/package, or announce it.
 
-The notes source must be the reviewed changelog section, for example
-`check_changelog.py X.Y.Z --print-notes > notes.md` then
-`gh release create vX.Y.Z --verify-tag --title vX.Y.Z --notes-file notes.md`.
+The notes source must be the reviewed changelog section. Chain the check and
+the publication with `&&`, so a failed check never publishes empty notes:
+
+```sh
+notes="$(mktemp)" &&
+python3 <skill-dir>/scripts/check_changelog.py X.Y.Z --print-notes > "$notes" &&
+gh release create vX.Y.Z --verify-tag --title vX.Y.Z --notes-file "$notes"
+```
+
 Never propose generated notes (`--generate-notes`, the host's "generate"
 button) as the primary notes, and never let the host create the tag: require
 the pushed annotated tag (`--verify-tag` or the host's equivalent).

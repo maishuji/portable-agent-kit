@@ -2,11 +2,15 @@ name: Release check
 
 # Backstop for the release-management changelog gate: fails when a released
 # version has no dated CHANGELOG.md section. It detects, it cannot prevent.
+# A v* tag that is not a Semantic Version fails with exit status 2.
 on:
   push:
     tags: ["v*"]
   release:
     types: [published]
+
+concurrency:
+  group: release-check-${{ github.event.release.tag_name || github.ref_name }}
 
 permissions:
   contents: read
