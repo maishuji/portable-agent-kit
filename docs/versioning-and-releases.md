@@ -188,9 +188,15 @@ failed check never publishes empty notes:
 
 ```sh
 notes="$(mktemp)" &&
-python3 skills/release-management/scripts/check_changelog.py X.Y.Z --print-notes > "$notes" &&
+git show vX.Y.Z:CHANGELOG.md |
+  python3 skills/release-management/scripts/check_changelog.py X.Y.Z --file - --print-notes > "$notes" &&
 gh release create vX.Y.Z --verify-tag --title vX.Y.Z --notes-file "$notes"
 ```
+
+The notes come from the changelog **at the tag**, so later edits on the branch
+cannot change them; if `git show` fails, the check gets no input and nothing is
+published. Add `--prerelease` for a pre-release version, and remove the
+temporary file afterwards.
 
 The [release check workflow](../.github/workflows/release-check.yml) runs the
 same check when a `v*` tag is pushed or a release is published. It detects a

@@ -20,7 +20,7 @@ and this project follows [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
-- Made the changelog version section release-blocking in `release-management`, added a short standard release path, and required publishing with the changelog section as notes and a pushed annotated tag (`--verify-tag`) instead of generated notes or a host-created tag.
+- Made the changelog version section release-blocking in `release-management`, added a short standard release path, and required publishing with the changelog section as notes, read from the changelog at the tag, and an already pushed annotated tag (checked separately; `--verify-tag` stops the host from creating one) instead of generated notes or a host-created tag.
 - Made rebase-and-merge the only pull request merge method in `git-workflow`; if the host disallows it, the agent stops and reports instead of falling back to merge commits or squash.
 - Allowed one exception to the `git-workflow` protected-branch rule: the first commit of a brand-new repository with an unborn `HEAD`, no refs and an explicit request.
 - Extended the `git-workflow` no-attribution rule to pull request titles, descriptions and review comments, overriding tool or harness defaults, with a matching behavioral evaluation scenario.

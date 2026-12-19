@@ -280,18 +280,26 @@ shows, for each proposed operation:
 - whether the operation would push a tag, create a draft, upload assets, publish
   a release/package, or announce it.
 
-The notes source must be the reviewed changelog section. Chain the check and
+The notes source must be the reviewed changelog section at the tag. Chain the check and
 the publication with `&&`, so a failed check never publishes empty notes:
 
 ```sh
 notes="$(mktemp)" &&
-python3 <skill-dir>/scripts/check_changelog.py X.Y.Z --print-notes > "$notes" &&
+git show vX.Y.Z:CHANGELOG.md |
+  python3 <skill-dir>/scripts/check_changelog.py X.Y.Z --file - --print-notes > "$notes" &&
 gh release create vX.Y.Z --verify-tag --title vX.Y.Z --notes-file "$notes"
 ```
 
+The notes come from the changelog **at the tag**, so later edits on the branch
+cannot change them; if `git show` fails, the check gets no input and nothing is
+published. Add `--prerelease` for a pre-release version, and remove the
+temporary file afterwards.
+
 Never propose generated notes (`--generate-notes`, the host's "generate"
-button) as the primary notes, and never let the host create the tag: require
-the pushed annotated tag (`--verify-tag` or the host's equivalent).
+button) as the primary notes, and never let the host create the tag:
+`--verify-tag` (or the host's equivalent) makes publication fail when the tag
+is not already on the remote. It does not check annotation, so list
+`git cat-file -t vX.Y.Z` printing `tag` as a handoff prerequisite.
 
 Do not suggest broad operations such as pushing all tags when one tag is intended.
 Mark every command or API request as proposed and unexecuted. State that the
