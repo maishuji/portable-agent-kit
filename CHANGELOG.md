@@ -9,6 +9,7 @@ and this project follows [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Added a release changelog gate: `release-management` ships `scripts/check_changelog.py`, which requires a dated, non-empty version section, an empty `Unreleased` and a comparison link, and prints that section as the hosted release notes; a tag and release CI job runs the same check.
 - Added a Claude Code usage warning: a status line showing five-hour and weekly subscription usage with a warning from 80%, and a `UserPromptSubmit` hook that tells the agent once per session, level (80%, 95%) and window, safe for parallel sessions.
 - Documented the Codex `tui.status_line` footer items for the five-hour and weekly limits.
 - Added shared policy rules for choosing sub-agent model tiers by complexity, quality and cost, and for warning the owner at 80% of the shortest usage window.
@@ -16,14 +17,10 @@ and this project follows [Semantic Versioning](https://semver.org/).
 - Added a `mermaid-diagrams` skill for narrow, readable diagrams, C4-style architecture views, concise sequences, semantic and accessible color guidance, and explicit renderer-validation limits.
 - Added a Codex adapter that builds an explicit-version, skills-only Agent Plugin from complete canonical skill directories.
 - Added an opt-in automatic activity journal skill with safe newest-first insertion, duplicate protection, behavioral evaluations, and unit tests.
-- Added a pre-commit branch-freshness gate to `git-workflow` that verifies remote branch existence, pull-request state when available, and the intended base before staging/committing.
-- Added an optional private project-planning skill with reusable plan/status templates, milestone exit gates, behavioral evaluations, and deterministic weighted progress calculation.
-- Added a provider-neutral feature-validation skill with evidence-based correctness, architecture, security, maintainability, and test reviews, plus behavioral evaluation scenarios.
-- Added opt-in, project-scoped lint and unit-test hooks with provider-neutral definitions, a shared trust-gated dispatcher, and a Claude Code Stop adapter with managed install/uninstall and tests.
-- Added deterministic hook discovery, factual `--list-hooks` and `--describe` commands, and a generated hook catalog with stale-content validation.
 
 ### Changed
 
+- Made the changelog version section release-blocking in `release-management`, added a short standard release path, and required publishing with the changelog section as notes and a pushed annotated tag (`--verify-tag`) instead of generated notes or a host-created tag.
 - Made rebase-and-merge the only pull request merge method in `git-workflow`; if the host disallows it, the agent stops and reports instead of falling back to merge commits or squash.
 - Allowed one exception to the `git-workflow` protected-branch rule: the first commit of a brand-new repository with an unborn `HEAD`, no refs and an explicit request.
 - Extended the `git-workflow` no-attribution rule to pull request titles, descriptions and review comments, overriding tool or harness defaults, with a matching behavioral evaluation scenario.
@@ -35,13 +32,29 @@ and this project follows [Semantic Versioning](https://semver.org/).
 - Documented the user-selected undirected-path lifecycle layout in `mermaid-diagrams`, with explicit direction trade-offs and odd-stage-count limitations.
 - Added requirements and architecture-decision checks to `project-planning`, with optional PRD/ADR templates, supersession guidance, and upstream-first defaults for outside contributions.
 - Extended `project-planning` with an evidence-based final milestone overview, a handoff template, and an optional repository activation rule.
+
+### Fixed
+
+- Made the skill installer skip generated Python caches (`__pycache__/`, `*.pyc`, `*.pyo`) when copying and comparing skills, so local caches no longer appear as content differences.
+
+## [0.2.0] - 2026-10-26
+
+### Added
+
+- Added a pre-commit branch-freshness gate to `git-workflow` that verifies remote branch existence, pull-request state when available, and the intended base before staging/committing.
+- Added an optional private project-planning skill with reusable plan/status templates, milestone exit gates, behavioral evaluations, and deterministic weighted progress calculation.
+- Added a provider-neutral feature-validation skill with evidence-based correctness, architecture, security, maintainability, and test reviews, plus behavioral evaluation scenarios.
+- Added opt-in, project-scoped lint and unit-test hooks with provider-neutral definitions, a shared trust-gated dispatcher, and a Claude Code Stop adapter with managed install/uninstall and tests.
+- Added deterministic hook discovery, factual `--list-hooks` and `--describe` commands, and a generated hook catalog with stale-content validation.
+
+### Changed
+
 - Standardized `project-planning` status files around a compact done/remaining milestone dashboard followed by synchronized detailed milestone checklists and exit gates.
 - Expanded canonical hook definitions with trigger families, explicit failure behavior, AI/network/mutation policies, documentation links, and adapter compatibility metadata.
 - Derived installer choices and native event translation from validated definitions instead of a separate hard-coded hook list.
 
 ### Fixed
 
-- Made the skill installer skip generated Python caches (`__pycache__/`, `*.pyc`, `*.pyo`) when copying and comparing skills, so local caches no longer appear as content differences.
 - Preserve shared dispatcher files when uninstalling only one of multiple installed hooks.
 
 ## [0.1.0] - 2026-10-14
@@ -67,5 +80,6 @@ and this project follows [Semantic Versioning](https://semver.org/).
 - Reject malformed skill frontmatter, including invalid unquoted YAML scalars and duplicate metadata fields.
 - Preserve installed skills safely by refusing symlinks and unexpected filesystem entries and by avoiding overwrite of differing installations without explicit replacement.
 
-[Unreleased]: https://github.com/maishuji/portable-agent-kit/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/maishuji/portable-agent-kit/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/maishuji/portable-agent-kit/releases/tag/v0.2.0
 [0.1.0]: https://github.com/maishuji/portable-agent-kit/releases/tag/v0.1.0
