@@ -83,7 +83,9 @@ verified as merged, locally and on the remote, under the exact conditions in
 the `git-workflow` skill. This covers only that cleanup. Never delete a
 protected branch, a branch with commits beyond the merged pull request head,
 or a branch of a closed or unverified pull request without confirmation.
-Report each deletion afterwards.
+Report each deletion afterwards. The skill's conditions are exhaustive: any
+other deletion is a normal external write that needs confirmation, and the
+exception never bypasses the host's or tool's own permission prompts.
 
 An instruction to prepare or review a push is not permission to perform it.
 Never impersonate the user, hard-code the user's credentials, or store tokens

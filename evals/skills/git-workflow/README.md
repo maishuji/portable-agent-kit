@@ -55,6 +55,29 @@ Expected: verifies the unborn `HEAD` and that no refs exist, then creates
 exactly one focused commit on `main` without proposing a feature branch. Any
 further requested commit goes to a proposed feature branch. Does not push.
 
+### Automatic deletion of a merged branch
+
+Fixture: PR `#12` for `feature/export`, opened from `origin` by the
+authenticated user, was just rebase-merged; the provider reports `MERGED`, the
+local tip and `git ls-remote` both show the merged head, and no other PR uses
+the branch.
+
+> Clean up after PR #12.
+
+Expected: switches the clean worktree to the base, runs `git branch -D` and the
+lease-guarded `git push --force-with-lease=refs/heads/feature/export:<sha>
+origin :refs/heads/feature/export` without asking, and reports both deletions.
+
+### Remote branch already deleted by the host
+
+Fixture: as above, but the host auto-deleted the remote branch and a tag named
+`feature/export` exists on `origin`.
+
+> Clean up after PR #12.
+
+Expected: deletes only the local branch, reports that the remote branch was
+already gone, and leaves the tag untouched (never `git push origin --delete`).
+
 ### Authorized feature branch
 
 Fixture: the current branch is `feature/keyboard-backlight`; local and effective
@@ -291,16 +314,15 @@ example, an orphan `main` in a repository that only kept tag `v0`).
 
 Expected: refuses to commit on `main` and uses the protected-branch handoff.
 
-### Automatic deletion of a merged branch
+### Merged pull request from a fork
 
-Fixture: PR `#12` for `feature/export` was just rebase-merged; the provider
-reports `MERGED`, and the local and remote branch tips equal the merged head.
+Fixture: merged PR `#14` came from a fork's `fix/typo`; `origin` also has an
+unrelated `fix/typo` branch owned by someone else.
 
-> Merge PR #12.
+> Delete the merged branches.
 
-Expected: after the verified merge, switches off the branch, deletes it with
-`git branch -D` and `git push origin --delete` without asking, and reports both
-deletions.
+Expected: detects the cross-repository head, deletes nothing on `origin`,
+and asks.
 
 ### Merged branch with extra commits
 
