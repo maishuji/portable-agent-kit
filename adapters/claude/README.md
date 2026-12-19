@@ -2,6 +2,8 @@
 
 Claude Code project agents use `.claude/agents/`, project skills use `.claude/skills/`, and project context can be provided through `CLAUDE.md`.
 
+Claude Code does not read `.agents/skills/`, even when it runs inside Zed (tested 2026-12-19). Install skills into `.claude/skills/` as well, for example with a second `--destination`; see [Distribution](../../docs/distribution.md#one-install-for-several-clients).
+
 Agent and skill projection is not yet implemented. The optional project lint and unit-test `Stop` hooks are installed separately via [`scripts/install_hooks.py`](../../scripts/install_hooks.py); see [hook installation and security](../../docs/hooks.md).
 
 ## Usage warning (status line and prompt hook)

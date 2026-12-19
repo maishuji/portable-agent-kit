@@ -9,6 +9,7 @@ and this project follows [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Made `scripts/install_skills.py` accept `--destination` more than once, so one command installs into both `.agents/skills/` and `.claude/skills/`, and recorded the tested finding that Claude Code (including inside Zed) reads only `.claude/skills/`.
 - Added a release changelog gate: `release-management` ships `scripts/check_changelog.py`, which requires a dated, non-empty version section, an empty `Unreleased` and a comparison link, and prints that section as the hosted release notes; a tag and release CI job runs the same check.
 - Added a Claude Code usage warning: a status line showing five-hour and weekly subscription usage with a warning from 80%, and a `UserPromptSubmit` hook that tells the agent once per session, level (80%, 95%) and window, safe for parallel sessions.
 - Documented the Codex `tui.status_line` footer items for the five-hour and weekly limits.

@@ -243,6 +243,29 @@ class InstallerTests(unittest.TestCase):
         self.assertIn("sample-skill\tSample installer skill.", output.getvalue())
         self.assertFalse(self.destination.exists())
 
+    def test_repeated_destination_installs_into_each_directory(self) -> None:
+        original_root = installer.SKILLS_ROOT
+        installer.SKILLS_ROOT = self.source
+        self.addCleanup(setattr, installer, "SKILLS_ROOT", original_root)
+        agents = self.root / "project" / ".agents" / "skills"
+        claude = self.root / "project" / ".claude" / "skills"
+        with redirect_stdout(io.StringIO()):
+            result = installer.main(
+                ["--skill", "sample-skill", "--destination", str(agents),
+                 "--destination", str(claude)]
+            )
+        self.assertEqual(result, 0)
+        for destination in (agents, claude):
+            self.assertTrue((destination / "sample-skill" / "SKILL.md").is_file())
+
+    def test_duplicate_destination_is_rejected(self) -> None:
+        with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+            installer.main(
+                ["--skill", "sample-skill", "--destination", str(self.destination),
+                 "--destination", str(self.destination / ".." / "skills")]
+            )
+        self.assertFalse(self.destination.exists())
+
     def test_destination_inside_canonical_skills_is_rejected(self) -> None:
         nested = self.source / "installed"
         with self.assertRaisesRegex(installer.InstallError, "nested inside"):
