@@ -664,7 +664,12 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--destination",
         type=Path,
-        help="target skills directory (client/provider paths are not assumed)",
+        action="append",
+        help=(
+            "target skills directory (client/provider paths are not assumed); "
+            "repeat it to install into several clients' directories, for example "
+            "both .agents/skills and .claude/skills"
+        ),
     )
     parser.add_argument(
         "--dry-run",
@@ -707,17 +712,21 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.destination is None:
         parser.error("--destination is required unless using --list")
+    resolved = [destination.expanduser().resolve() for destination in args.destination]
+    if len(set(resolved)) != len(resolved):
+        parser.error("each --destination must be a different directory")
     names = sorted(discover_skills(SKILLS_ROOT)) if args.all else args.skill
     try:
         install = link_skills if args.link else install_skills
-        for result in install(
-            SKILLS_ROOT,
-            args.destination,
-            names,
-            dry_run=args.dry_run,
-            replace=args.replace,
-        ):
-            print(result)
+        for destination in args.destination:
+            for result in install(
+                SKILLS_ROOT,
+                destination,
+                names,
+                dry_run=args.dry_run,
+                replace=args.replace,
+            ):
+                print(result)
     except (InstallError, OSError) as exc:
         print(f"Install failed: {exc}", file=sys.stderr)
         print(

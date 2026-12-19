@@ -59,6 +59,22 @@ kit's own caches, and scripts run through a link write their caches into the kit
 
 For collections that require client-specific agent files, use a separate adapter. Never hand-maintain a second canonical source.
 
+## One install for several clients
+
+Each client reads its own folder. Claude Code reads only `.claude/skills/`, even
+inside Zed (tested; see [Compatibility](compatibility.md#tested-skill-discovery)),
+while Codex and Zed's own agent use `.agents/skills/`. Repeat `--destination` to
+install into both with one command:
+
+```sh
+python3 scripts/install_skills.py --skill git-workflow --link --replace \
+  --destination /path/to/project/.agents/skills \
+  --destination /path/to/project/.claude/skills
+```
+
+Each destination is checked and reported separately. If `.claude/` is tracked by
+Git in that project, ignore `.claude/skills/` before linking.
+
 ## Zed example
 
 Zed discovers skills in `.agents/skills/<skill-name>/SKILL.md` inside a project,
