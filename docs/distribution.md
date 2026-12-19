@@ -73,8 +73,39 @@ python3 scripts/install_skills.py --skill git-workflow --link --replace \
 ```
 
 Each destination is checked and reported separately, in order. If one fails, the
-earlier ones stay installed and are listed in the error; rerunning is safe. If `.claude/` is tracked by
-Git in that project, ignore `.claude/skills/` before linking.
+earlier ones stay installed and are listed in the error; rerunning is safe.
+
+### Recommended layout
+
+For a machine-local setup with several clients (for example Claude Code and Codex,
+directly or through Zed's ACP), use **one link per skill in each client's folder**:
+
+```text
+project/
+├── .agents/skills/git-workflow -> ../../../portable-agent-kit/skills/git-workflow
+└── .claude/skills/git-workflow -> ../../../portable-agent-kit/skills/git-workflow
+```
+
+- Install with one command, repeating `--destination` (above).
+- Ignore both folders in Git, for example globally in `~/.config/git/ignore`:
+  `.agents/` and `.claude/skills/`. Do not ignore all of `.claude/`, which may
+  hold shared project settings.
+- Apply the same layout to the user-level folders (`~/.agents/skills/` and
+  `~/.claude/skills/`) for skills you want everywhere.
+
+Why this layout, and not the alternatives:
+
+| Option | Why not chosen |
+| --- | --- |
+| Copies in each folder | Copies drift: a 2026-12-19 scan found 73 of 83 copies out of date. |
+| Links in `.agents/skills/` only | Claude Code does not read it, so Claude sees no skill. |
+| `.claude/skills` as one link to `../.agents/skills` | Fewer links, but every client must get the same skills, and one broken link hides all skills from Claude. |
+| A client plugin per agent | One more packaging format per client to maintain; skills become global instead of chosen per project. |
+
+Per-skill links keep one source of truth (the kit), let each project choose its
+skills per client, and limit a broken link to one skill. Check the result with
+[skill-monitor](https://github.com/maishuji/skill-monitor) or by listing the
+folders.
 
 ## Zed example
 
