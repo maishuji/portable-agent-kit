@@ -31,7 +31,7 @@ Default to **Audit** or **Plan** when scope is ambiguous. Check only items that 
 ## Prepare
 
 - [ ] Obtain authorization before editing local release files or creating a local tag; a commit is not implied.
-- [ ] Follow the repository's established changelog or release-intent workflow. Only for a Keep a Changelog-style file, move curated `Unreleased` entries into `## [X.Y.Z] - YYYY-MM-DD`, restore an empty `Unreleased`, update comparison links, and pass `<skill-dir>/scripts/check_changelog.py X.Y.Z` run from the repository root. No tag or handoff while it fails.
+- [ ] Follow the repository's established changelog or release-intent workflow. Only for a Keep a Changelog-style file, move curated `Unreleased` entries into `## [X.Y.Z] - YYYY-MM-DD`, restore an empty `Unreleased`, update comparison links, and pass `python3 <skill-dir>/scripts/check_changelog.py X.Y.Z` run from the repository root. No tag or handoff while it fails.
 - [ ] Update only the canonical version source and required derived files.
 - [ ] Update migration, compatibility, support, deprecation, and security guidance where needed.
 - [ ] Before a release commit exists, treat built artifacts as provisional and identify the prepared tree by base SHA plus the complete reviewed diff or equivalent content digest.
@@ -47,7 +47,7 @@ Default to **Audit** or **Plan** when scope is ambiguous. Check only items that 
 - [ ] Show the exact repository or registry target, authenticated identity, tag and SHA, release title, notes, assets, checksums, channel, package scope, and proposed operation for every external write.
 - [ ] Separate tag push, remote draft creation, asset upload, release publication, each registry publication, and announcement into explicit operations.
 - [ ] Never suggest a broad operation such as pushing all tags when one tag is intended.
-- [ ] Use the changelog section as the notes (`check_changelog.py X.Y.Z --print-notes`, chained with `&&` so a failed check publishes nothing) and require the pushed annotated tag (`gh release create --verify-tag` or equivalent); never generated notes or a host-created tag.
+- [ ] Use the changelog section at the tag as the notes (`git show vX.Y.Z:CHANGELOG.md | check_changelog.py X.Y.Z --file - --print-notes`, chained with `&&` so a failed check publishes nothing). Confirm the tag is annotated (`git cat-file -t vX.Y.Z` prints `tag`) and publish with `--verify-tag` or equivalent, so the host cannot create the tag; never generated notes.
 - [ ] Require a fresh, explicit confirmation immediately before any future external mutation, or before a clearly bounded batch whose every target, asset, identity, and mutation was previewed.
 - [ ] State that v1 stops here: the handoff is informational and grants no permission to publish.
 
