@@ -1,0 +1,25 @@
+name: Release check
+
+# Backstop for the release-management changelog gate: fails when a released
+# version has no dated CHANGELOG.md section. It detects, it cannot prevent.
+on:
+  push:
+    tags: ["v*"]
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  changelog:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - name: Check the changelog section for this tag
+        env:
+          TAG: ${{ github.event.release.tag_name || github.ref_name }}
+        run: python skills/release-management/scripts/check_changelog.py "${TAG#v}"
