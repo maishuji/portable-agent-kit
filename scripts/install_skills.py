@@ -716,6 +716,7 @@ def main(argv: list[str] | None = None) -> int:
     if len(set(resolved)) != len(resolved):
         parser.error("each --destination must be a different directory")
     names = sorted(discover_skills(SKILLS_ROOT)) if args.all else args.skill
+    completed: list[Path] = []
     try:
         install = link_skills if args.link else install_skills
         for destination in args.destination:
@@ -727,6 +728,7 @@ def main(argv: list[str] | None = None) -> int:
                 replace=args.replace,
             ):
                 print(result)
+            completed.append(destination)
     except (InstallError, OSError) as exc:
         print(f"Install failed: {exc}", file=sys.stderr)
         print(
@@ -734,6 +736,12 @@ def main(argv: list[str] | None = None) -> int:
             "multi-skill filesystem operations may be partially complete.",
             file=sys.stderr,
         )
+        if completed:
+            print(
+                "Destinations already completed (rerunning is safe): "
+                + ", ".join(str(path) for path in completed),
+                file=sys.stderr,
+            )
         return 2
     return 0
 
