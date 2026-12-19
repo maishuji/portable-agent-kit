@@ -31,7 +31,7 @@ Default to **Audit** or **Plan** when scope is ambiguous. Check only items that 
 ## Prepare
 
 - [ ] Obtain authorization before editing local release files or creating a local tag; a commit is not implied.
-- [ ] Follow the repository's established changelog or release-intent workflow. Only for a Keep a Changelog-style file, move curated `Unreleased` entries into `## [X.Y.Z] - YYYY-MM-DD`, restore an empty `Unreleased`, and update comparison links.
+- [ ] Follow the repository's established changelog or release-intent workflow. Only for a Keep a Changelog-style file, move curated `Unreleased` entries into `## [X.Y.Z] - YYYY-MM-DD`, restore an empty `Unreleased`, update comparison links, and pass `scripts/check_changelog.py X.Y.Z`. No tag or handoff while it fails.
 - [ ] Update only the canonical version source and required derived files.
 - [ ] Update migration, compatibility, support, deprecation, and security guidance where needed.
 - [ ] Before a release commit exists, treat built artifacts as provisional and identify the prepared tree by base SHA plus the complete reviewed diff or equivalent content digest.
@@ -47,6 +47,7 @@ Default to **Audit** or **Plan** when scope is ambiguous. Check only items that 
 - [ ] Show the exact repository or registry target, authenticated identity, tag and SHA, release title, notes, assets, checksums, channel, package scope, and proposed operation for every external write.
 - [ ] Separate tag push, remote draft creation, asset upload, release publication, each registry publication, and announcement into explicit operations.
 - [ ] Never suggest a broad operation such as pushing all tags when one tag is intended.
+- [ ] Use the changelog section as the notes (`check_changelog.py X.Y.Z --print-notes`) and require the pushed annotated tag (`gh release create --verify-tag` or equivalent); never generated notes or a host-created tag.
 - [ ] Require a fresh, explicit confirmation immediately before any future external mutation, or before a clearly bounded batch whose every target, asset, identity, and mutation was previewed.
 - [ ] State that v1 stops here: the handoff is informational and grants no permission to publish.
 
@@ -56,6 +57,7 @@ Verification is read-only in v1 and may assess either the prepared candidate or 
 
 - [ ] For a provisional preparation, confirm gates match the recorded base SHA plus reviewed diff/content digest. For a release candidate or existing release, confirm the exact commit SHA received every required release gate.
 - [ ] Confirm effective author, committer, tagger, signer, remote-host, release-host, and registry identities independently where applicable.
+- [ ] Confirm the changelog at the tag passes `check_changelog.py`, the tag is annotated, and the hosted notes match its section.
 - [ ] Confirm the tag target, release version, title, notes, changelog, assets, checksums, attestations, registry versions, and channel status agree with the approved plan.
 - [ ] Record immutable identifiers and canonical URLs for existing remote objects.
 - [ ] Preserve release immutability: never move or reuse a published tag, overwrite a released artifact, or silently delete release history.
