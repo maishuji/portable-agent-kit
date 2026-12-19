@@ -82,20 +82,29 @@ branch freshness and worktree disposition.
   cleanly, stop and report; do not fall back to another merge method or change
   repository settings without the user's explicit decision. Merging remains a
   confirmed external write.
-- **Delete merged feature branches automatically**, without asking, after the
-  host reports the pull request as merged (shared policy's standing
-  exception). For each branch, first verify all of these:
-  - the provider reports the pull request `MERGED` (not just closed);
-  - the local and remote branch tips both equal the merged pull request head
-    SHA, so no commit was added after the merge;
-  - it is not `main`, `dev` or the repository's default branch, and it is not
-    checked out in any worktree with uncommitted or untracked work.
+- **Delete merged feature branches automatically**, without asking (shared
+  policy's standing exception), only when every check below passes; otherwise
+  keep the branch and ask:
+  - the provider reports the pull request `MERGED`, not just closed;
+  - its head is in the repository `origin` points to (GitHub:
+    `isCrossRepository` is false) and its author is the authenticated user;
+  - the local tip equals the merged pull request head SHA, and a fresh
+    `git ls-remote origin refs/heads/<branch>` shows either that SHA or no
+    branch (the host already deleted it);
+  - it is not the host's default branch (`gh repo view --json
+    defaultBranchRef`), `main`, `dev` or a host-protected branch, and no open
+    pull request uses it as head or base;
+  - it is not checked out in another worktree, and if the current worktree has
+    it checked out, that worktree is clean.
 
-  Then switch away if it is checked out, run `git branch -D <branch>` (rebase
-  merges rewrite commit IDs, so `-d` cannot see the branch as merged) and
-  `git push origin --delete <branch>`, and report both deletions. If any check
-  fails or is uncertain, keep the branch and ask. This never covers branches of
-  closed-unmerged pull requests, other people's branches, or tags.
+  Then switch the current worktree to the base if needed and run
+  `git branch -D <branch>` (after a rebase merge its commits are not ancestors
+  of the base; the SHA check above is the safety gate). If the remote branch
+  still exists, delete only that branch ref, atomically:
+  `git push --force-with-lease=refs/heads/<branch>:<merged-head-sha> origin
+  :refs/heads/<branch>`. Never use `git push origin --delete <name>`, which can
+  delete a tag of the same name. Report each deletion. Tags, closed-unmerged
+  pull requests and fork branches are never covered.
 - Do not create or switch branches, stash changes, amend, reset, rebase, or delete
   work without explicit authorization (the merged-branch cleanup above is
   pre-authorized). Never discard work to make a diff clean.
@@ -207,7 +216,8 @@ Apply these decisions:
   state from the missing ref alone. Inspect known PR state read-only when
   possible. Preserve the branch and worktree. Propose starting a fresh branch
   from the current base and carrying over only reviewed work; never delete,
-  reset, rebase, or cherry-pick automatically.
+  reset, rebase, or cherry-pick automatically, except the merged-branch cleanup
+  when every one of its checks passes.
 - **PR is closed or merged, or the branch tip is already contained in the fresh
   base:** treat it as completed/stale for new work. Stop and ask before continuing
   on it; normally propose a new branch from the updated base.
