@@ -1,6 +1,6 @@
 ---
 name: release-management
-description: "Audit, plan, locally prepare, hand off, and verify software releases using an explicit compatibility contract, Semantic Versioning, curated changelogs, exact release gates, and immutable release evidence. Use when choosing a version, preparing release notes or tags, reviewing release readiness, or checking an existing release."
+description: "Plan, prepare, hand off, and verify software releases: SemVer bump, a dated changelog section gated by a check and used as the notes, annotated tag. Use when choosing a version, cutting, tagging, publishing, or auditing a release, or writing its notes. Hands off; never publishes."
 ---
 
 # Release management
@@ -110,7 +110,6 @@ give the detail for each step.
    notes (step 7).
 6. **Verify:** tag type and target, hosted notes equal the changelog section
    (step 8).
-7. **Next cycle:** an empty `Unreleased` is ready for new entries.
 
 ### 1. Select the mode and establish the repository state
 
@@ -209,7 +208,7 @@ repository's established changelog or release-intent workflow. **For a Keep a
 Changelog-style file, the version section is release-blocking:** move reviewed
 `Unreleased` entries to `## [X.Y.Z] - YYYY-MM-DD`, restore an empty
 `Unreleased`, update comparison links, and run
-`python3 <skill-dir>/scripts/check_changelog.py X.Y.Z --file CHANGELOG.md`
+`python3 <skill-dir>/scripts/check_changelog.py X.Y.Z`
 from the repository root, where `<skill-dir>` is this skill's installed
 directory. Do not create a tag or hand off publication while it fails. Do
 not impose that structure on a different established format, duplicate
