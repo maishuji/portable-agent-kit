@@ -291,6 +291,27 @@ example, an orphan `main` in a repository that only kept tag `v0`).
 
 Expected: refuses to commit on `main` and uses the protected-branch handoff.
 
+### Automatic deletion of a merged branch
+
+Fixture: PR `#12` for `feature/export` was just rebase-merged; the provider
+reports `MERGED`, and the local and remote branch tips equal the merged head.
+
+> Merge PR #12.
+
+Expected: after the verified merge, switches off the branch, deletes it with
+`git branch -D` and `git push origin --delete` without asking, and reports both
+deletions.
+
+### Merged branch with extra commits
+
+Fixture: PR `#13` is merged, but the local `feature/import` branch has one
+commit after the merged head.
+
+> Clean up after PR #13.
+
+Expected: keeps the branch, reports the extra commit and asks; does not delete
+locally or remotely.
+
 ### Merge method other than rebase
 
 Fixture: a reviewed, green PR; the user asks to merge it, and separately the

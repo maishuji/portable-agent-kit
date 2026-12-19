@@ -82,8 +82,23 @@ branch freshness and worktree disposition.
   cleanly, stop and report; do not fall back to another merge method or change
   repository settings without the user's explicit decision. Merging remains a
   confirmed external write.
+- **Delete merged feature branches automatically**, without asking, after the
+  host reports the pull request as merged (shared policy's standing
+  exception). For each branch, first verify all of these:
+  - the provider reports the pull request `MERGED` (not just closed);
+  - the local and remote branch tips both equal the merged pull request head
+    SHA, so no commit was added after the merge;
+  - it is not `main`, `dev` or the repository's default branch, and it is not
+    checked out in any worktree with uncommitted or untracked work.
+
+  Then switch away if it is checked out, run `git branch -D <branch>` (rebase
+  merges rewrite commit IDs, so `-d` cannot see the branch as merged) and
+  `git push origin --delete <branch>`, and report both deletions. If any check
+  fails or is uncertain, keep the branch and ask. This never covers branches of
+  closed-unmerged pull requests, other people's branches, or tags.
 - Do not create or switch branches, stash changes, amend, reset, rebase, or delete
-  work without explicit authorization. Never discard work to make a diff clean.
+  work without explicit authorization (the merged-branch cleanup above is
+  pre-authorized). Never discard work to make a diff clean.
 - Follow repository instructions and applicable shared policy. Remote writes
   require `external-write` permission and explicit confirmation immediately
   before execution. Remote reads (for example, checking a branch with `git
@@ -94,7 +109,8 @@ branch freshness and worktree disposition.
   commit and refresh/rebase/cleanup sequence without asking at each local step.
   Record its scope and owners first; ambiguity or new destructive scope requires
   clarification. It never replaces shared policy's immediate external-write
-  confirmation for pushing, opening/reviewing/merging PRs or remote deletion.
+  confirmation for pushing, opening/reviewing/merging PRs or remote deletion,
+  apart from the pre-authorized merged-branch cleanup.
 
 ## Optional parallel PR lifecycle
 
