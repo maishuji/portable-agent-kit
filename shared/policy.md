@@ -77,6 +77,14 @@ Before an external write, the agent must:
 4. Report the result, including the remote system and reference created or
    changed.
 
+**Standing exception: merged feature branches.** The owner has pre-approved
+deleting, without asking, a feature branch whose pull request the agent has
+verified as merged, locally and on the remote, under the exact conditions in
+the `git-workflow` skill. This covers only that cleanup. Never delete a
+protected branch, a branch with commits beyond the merged pull request head,
+or a branch of a closed or unverified pull request without confirmation.
+Report each deletion afterwards.
+
 An instruction to prepare or review a push is not permission to perform it.
 Never impersonate the user, hard-code the user's credentials, or store tokens
 in the repository. Use only the identity and permissions supplied by the
