@@ -72,7 +72,8 @@ python3 scripts/install_skills.py --skill git-workflow --link --replace \
   --destination /path/to/project/.claude/skills
 ```
 
-Each destination is checked and reported separately. If `.claude/` is tracked by
+Each destination is checked and reported separately, in order. If one fails, the
+earlier ones stay installed and are listed in the error; rerunning is safe. If `.claude/` is tracked by
 Git in that project, ignore `.claude/skills/` before linking.
 
 ## Zed example

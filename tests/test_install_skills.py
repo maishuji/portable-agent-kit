@@ -258,6 +258,38 @@ class InstallerTests(unittest.TestCase):
         for destination in (agents, claude):
             self.assertTrue((destination / "sample-skill" / "SKILL.md").is_file())
 
+    def test_failure_in_a_later_destination_reports_completed_ones(self) -> None:
+        original_root = installer.SKILLS_ROOT
+        installer.SKILLS_ROOT = self.source
+        self.addCleanup(setattr, installer, "SKILLS_ROOT", original_root)
+        first = self.root / "first"
+        second = self.root / "second"
+        (second / "sample-skill").mkdir(parents=True)
+        (second / "sample-skill" / "SKILL.md").write_text("conflict\n", encoding="utf-8")
+        errors = io.StringIO()
+        with redirect_stdout(io.StringIO()), redirect_stderr(errors):
+            result = installer.main(
+                ["--skill", "sample-skill", "--destination", str(first),
+                 "--destination", str(second)]
+            )
+        self.assertEqual(result, 2)
+        self.assertTrue((first / "sample-skill" / "SKILL.md").is_file())
+        self.assertIn(f"Destinations already completed (rerunning is safe): {first}", errors.getvalue())
+
+    def test_symlinked_duplicate_destination_is_rejected(self) -> None:
+        self.destination.mkdir(parents=True)
+        alias = self.root / "alias"
+        try:
+            alias.symlink_to(self.destination, target_is_directory=True)
+        except (NotImplementedError, OSError):
+            self.skipTest("Symlink creation is unavailable")
+        with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+            installer.main(
+                ["--skill", "sample-skill", "--destination", str(self.destination),
+                 "--destination", str(alias)]
+            )
+        self.assertEqual(list(self.destination.iterdir()), [])
+
     def test_duplicate_destination_is_rejected(self) -> None:
         with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
             installer.main(
