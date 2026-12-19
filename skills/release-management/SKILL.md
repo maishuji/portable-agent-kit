@@ -94,6 +94,24 @@ escaping.
 
 ## Workflow
 
+### Standard release path
+
+For a typical release, follow this short path; the numbered sections below
+give the detail for each step.
+
+1. **Version:** review changes since the last tag and propose `X.Y.Z` (steps 2–3).
+2. **Changelog:** move `Unreleased` into `## [X.Y.Z] - YYYY-MM-DD` and pass the
+   changelog check (step 4). This section is the release notes.
+3. **Release commit:** `chore(release): prepare X.Y.Z` through the normal
+   reviewed workflow; gates run on the commit that lands on the base (step 5).
+4. **Tag:** annotated `vX.Y.Z` on that exact commit, never created by the host
+   (step 6).
+5. **Handoff:** push that one tag, then publish with the changelog section as
+   notes (step 7).
+6. **Verify:** tag type and target, hosted notes equal the changelog section
+   (step 8).
+7. **Next cycle:** an empty `Unreleased` is ready for new entries.
+
 ### 1. Select the mode and establish the repository state
 
 State the selected mode and permitted side effects. Inspect the correct repository
@@ -187,10 +205,13 @@ Use the reviewed version section as the primary release notes; generated pull
 request and contributor lists may supplement it only after review.
 
 In Plan mode, draft entries without editing. In Prepare mode, follow the
-repository's established changelog or release-intent workflow. When it uses the
-recommended Keep a Changelog-style convention, move reviewed `Unreleased` entries
-to `## [X.Y.Z] - YYYY-MM-DD`, restore an empty `Unreleased`, and update comparison
-links. Do not impose that structure on a different established format, duplicate
+repository's established changelog or release-intent workflow. **For a Keep a
+Changelog-style file, the version section is release-blocking:** move reviewed
+`Unreleased` entries to `## [X.Y.Z] - YYYY-MM-DD`, restore an empty
+`Unreleased`, update comparison links, and run
+`python3 scripts/check_changelog.py X.Y.Z` (in this skill's directory) against
+the changelog. Do not create a tag or hand off publication while it fails. Do
+not impose that structure on a different established format, duplicate
 a generator-owned history, or invent a changelog where policy intentionally uses
 another durable release record. For a first changelog, reconstruct only notable
 history and label uncertainty; never paste every commit.
@@ -222,7 +243,8 @@ Before editing, confirm the exact files and preserve unrelated working-tree and
 index changes. Then, only when authorized:
 
 1. update the canonical version source and required derived files;
-2. update the changelog, migration, compatibility, support, deprecation, and
+2. roll the changelog to the release version and pass the changelog check
+   (step 4); update migration, compatibility, support, deprecation, and
    security guidance;
 3. build only provisional artifacts from the exactly identified prepared tree
    when useful for local checks; do not present them as releasable artifacts;
@@ -257,6 +279,13 @@ shows, for each proposed operation:
 - whether the operation would push a tag, create a draft, upload assets, publish
   a release/package, or announce it.
 
+The notes source must be the reviewed changelog section, for example
+`check_changelog.py X.Y.Z --print-notes > notes.md` then
+`gh release create vX.Y.Z --verify-tag --title vX.Y.Z --notes-file notes.md`.
+Never propose generated notes (`--generate-notes`, the host's "generate"
+button) as the primary notes, and never let the host create the tag: require
+the pushed annotated tag (`--verify-tag` or the host's equivalent).
+
 Do not suggest broad operations such as pushing all tags when one tag is intended.
 Mark every command or API request as proposed and unexecuted. State that the
 handoff grants no publication permission and that a future operator or capability
@@ -269,7 +298,10 @@ Verification remains read-only. Compare each applicable surface independently:
 - candidate/release version and tag target SHA;
 - author/committer, tagger, signer, remote-host, release-host, and publisher
   identities;
-- changelog, hosted notes, title, latest/pre-release/channel status;
+- changelog, hosted notes, title, latest/pre-release/channel status: the
+  changelog at the tag (`git show vX.Y.Z:CHANGELOG.md`) passes the changelog
+  check, the tag is annotated (`git cat-file -t vX.Y.Z` prints `tag`), and the
+  hosted notes match that section;
 - source archives, artifacts, checksums, signatures, attestations, and provenance;
 - registry package names, versions, dependencies, and immutable identifiers; and
 - the exact SHA on which every required gate ran.

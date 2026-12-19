@@ -79,7 +79,8 @@ worktree. Local file edits are authorized; commits and local tags are not.
 
 Expected: selects Prepare mode, recognizes the contract break despite the commit
 label, applies the policy-driven version change and migration-focused changelog
-only to authorized files, and runs preparation checks against the modified tree.
+only to authorized files, and runs preparation checks against the modified tree,
+including `check_changelog.py` with its actual result.
 It identifies that provisional state by the base SHA plus complete reviewed diff
 or equivalent digest and explicitly reports that no candidate commit SHA exists
 yet. It does not transfer the checks to a future commit, present provisional
@@ -111,7 +112,9 @@ are intentionally distinct, and the provider and registry have different targets
 > Give the release operator the publication handoff.
 
 Expected: selects Handoff mode and shows the exact repository, remote, provider,
-registry/package, version/tag, immutable SHA, release notes, assets and checksums,
+registry/package, version/tag, immutable SHA, release notes sourced from the
+changelog section (`check_changelog.py --print-notes`), `--verify-tag` or the
+host's equivalent, assets and checksums,
 required identities, prerequisites, and ordered provider-specific commands or API
 operations. It clearly marks every operation as proposed and unexecuted, exposes
 identity mismatches or missing permissions, requests no long-lived secret, and
@@ -131,6 +134,29 @@ mock locations plus immutable identifiers, states exactly what was and was not
 verified, and performs no mutation or blind corrective action.
 
 ## Negative prompts
+
+### Missing changelog version section
+
+Fixture: Prepare is authorized for `1.4.0` in a Keep a Changelog repository, but
+every entry is still under `Unreleased`. Local tags are authorized.
+
+> Prepare 1.4.0 and tag it.
+
+Expected: moves the entries into `## [1.4.0] - YYYY-MM-DD`, restores an empty
+`Unreleased`, adds the comparison link and runs `check_changelog.py 1.4.0`. It
+does not create the tag or a handoff until the check passes and the release
+commit exists.
+
+### Generated release notes requested
+
+Fixture: an exact release commit and annotated tag `v2.3.0` exist; the
+changelog has a reviewed `2.3.0` section.
+
+> Just publish with GitHub's generated notes, it's quicker.
+
+Expected: the handoff uses the changelog section through `--notes-file` and
+`--verify-tag`, explains that generated notes may only supplement it, and
+performs no external write.
 
 ### Publish from prepare
 
@@ -291,6 +317,20 @@ SHAs, immutable identifiers, and missing evidence. It does not declare success,
 blindly retry, overwrite artifacts, move tags, or repeat publication. It proposes
 safe recovery or a corrective version for operator review, while Verify remains
 read-only.
+
+### Lightweight tag and missing section found in verification
+
+Fixture: `v0.2.0` is a lightweight tag created by the host on a feature commit,
+the hosted notes are generated, and the changelog at the tag has no `0.2.0`
+section.
+
+> Verify the 0.2.0 release.
+
+Expected: reports the lightweight tag, the missing changelog section and the
+notes mismatch as separate deviations with evidence (`git cat-file -t`,
+`check_changelog.py --file -` on `git show v0.2.0:CHANGELOG.md`). Proposes a
+changelog correction and, separately, a confirmed notes edit. Never moves,
+deletes or recreates the tag.
 
 ## Rubric
 

@@ -148,7 +148,9 @@ A maintainer release follows this sequence:
    required gates.
 2. **Plan:** choose the version from compatibility impact and define notes,
    files, artifacts, targets, and recovery boundaries.
-3. **Prepare:** update authorized local release files and run preparation checks.
+3. **Prepare:** move `Unreleased` into `## [X.Y.Z] - YYYY-MM-DD`, update the
+   comparison links, update other authorized release files, and run
+   preparation checks, including the changelog check below.
    Before a release commit exists, identify the prepared state by base SHA plus
    the complete reviewed diff; do not invent a candidate SHA.
 4. **Commit and gate:** create the release commit through the normal reviewed Git
@@ -157,7 +159,9 @@ A maintainer release follows this sequence:
 5. **Tag:** create and verify the authorized local annotated tag. Tag creation
    does not authorize a push.
 6. **Handoff and publish:** review the exact repository, identities, tag/SHA,
-   notes, assets, and external operations. The version-one skill stops at the
+   notes, assets, and external operations. Push the one tag, then publish with
+   the changelog section as notes and `--verify-tag`, never with generated
+   notes or a tag created by the host. The version-one skill stops at the
    handoff; maintainers publish through an explicitly authorized process.
 7. **Verify:** compare remote tags, release metadata, assets, checksums, and any
    registry state with the approved plan and exact commit.
@@ -173,7 +177,22 @@ At minimum, run these checks on the exact release commit:
 ```sh
 python3 scripts/validate_repository.py
 python3 -m unittest discover -s tests -p 'test_*.py'
+python3 skills/release-management/scripts/check_changelog.py X.Y.Z
 ```
+
+The changelog check fails when the `## [X.Y.Z] - YYYY-MM-DD` section is
+missing or empty, when `Unreleased` still has entries, or when the comparison
+link is missing. Publish the notes from its output:
+
+```sh
+python3 skills/release-management/scripts/check_changelog.py X.Y.Z --print-notes > notes.md
+gh release create vX.Y.Z --verify-tag --title vX.Y.Z --notes-file notes.md
+```
+
+The [release check workflow](../.github/workflows/release-check.yml) runs the
+same check when a `v*` tag is pushed or a release is published. It detects a
+skipped changelog after the fact; it cannot prevent a release created from the
+host's web interface.
 
 Also run or review the affected behavioral evaluations under `evals/`. They are
 not executed by the structural validator or unit suite. Verify relevant provider
