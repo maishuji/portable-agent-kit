@@ -6,12 +6,13 @@ the kit yet. Recommends a small spike, then a decision.
 ## Short answer
 
 **Yes, as the grading layer of the skills benchmark, not as the runner.** Strands
-Evals can read Claude Code transcripts directly, detect which skills were loaded
-(Codex's current log format is not recognised yet; see the local check), and judge whether the right skill was chosen and its steps followed.
-Those are the measurements this kit lacks today: its evaluations under
-`evals/skills/` are written scenarios that nobody runs automatically. We would
-still write the part that runs `claude -p` or `codex exec` in a throwaway
-repository, as planned for the benchmark (phase 1).
+Evals can detect which skills an agent loaded from Claude Code transcripts, and
+judge whether the right skill was chosen and its steps followed. Codex's recent
+log format is not recognised yet (see the local check). These are the
+measurements this kit lacks today: its evaluations under `evals/skills/` are
+written scenarios that nobody runs automatically. We would still write the part
+that runs `claude -p` or `codex exec` in an isolated throwaway repository, as
+planned for the benchmark (phase 1).
 
 ## What it is
 
@@ -20,31 +21,46 @@ and metadata) and from the official guide:
 
 - **Licence and runtime:** Apache-2.0, Python 3.10 or later. Pulls in
   `strands-agents`, `boto3`, OpenTelemetry, `pydantic`, `rich`.
-- **Model:** an evaluation is a `Case` (input, expected output, metadata), an
+- **Concepts:** an evaluation is a `Case` (input, expected output, metadata), an
   `Experiment` (cases and evaluators) and a task function that produces the
   agent's output and trajectory. Results are a report shown in the terminal or
   saved as JSON.
 - **Command line:** `strands-evals run … --fail-on threshold:0.85 -o report.json`
-  (exit code 1 below the threshold), with a cache (`--data-store`) so reruns of
-  unchanged cases are cheap.
-- **Judge model:** Amazon Bedrock with Claude by default. Every judge evaluator
-  takes `model=`, a Strands model object or a Bedrock model ID, so another Strands
-  provider (Anthropic API, OpenAI, LiteLLM, Ollama) should work. *Not tried yet.*
+  (exit code 1 below the threshold, 2 for bad input, 3 for a runtime error).
+  `--data-store` caches each case's agent run in `<case name>.json`, keyed by case
+  name only: it does not notice a changed skill or fixture, and judges run again
+  anyway. Use one store per variant and clear it after changing a skill.
+- **Judge model:** Amazon Bedrock with Claude Sonnet by default. Each LLM-judge
+  evaluator used here takes `model=`, a Strands model object or a Bedrock model ID,
+  so another Strands provider (Anthropic API, OpenAI, LiteLLM, Ollama) should work.
+  *Not tried yet.*
 
 ## What fits the kit
 
-| Need in this kit | Strands Evals piece | Cost |
-| --- | --- | --- |
-| Did the agent load the skill? (trigger accuracy, the main question in benchmark phase 2) | `SkillInvoked(skill_name)`: deterministic. Its skill extractor recognises Claude Code `stream-json` events (including the skill body Claude Code injects as a separate message) and is meant to read Codex `exec --json` events (a shell read of a `SKILL.md`), Gemini CLI and OpenHands. Checked locally: works for Claude Code, **not for Codex 0.173 session logs** (see below). | Free |
-| Was loading this skill the right choice? | `SkillSelectionAccuracyEvaluator`: LLM judge, Yes = 1.0 / No = 0.0, one result per loaded skill. | Judge call |
-| Did the agent follow the skill's steps? (our "Expected:" lines) | `SkillInstructionFollowingEvaluator`: LLM judge, five levels from 0.0 to 1.0, compares each step of the `SKILL.md` body with the transcript. | Judge call |
-| Our rubric for a scenario | `OutputEvaluator(rubric=…)` or `TypedRubricEvaluator` (yes/no or scale). | Judge call |
-| Git state after the run (branch, commits on `main`, merge method) | A custom `Evaluator` subclass, deterministic; it reads the throwaway repository. | Free |
-| Before/after numbers for a skill change | Two experiments (with and without the skill, or old and new text) compared from their JSON reports. | Both runs |
+"No model calls" means the check is free and deterministic.
 
-Our scenario files map onto cases without changing their meaning: the prompt
-becomes `input`, the "Expected:" text becomes the rubric or `expected_output`, and
-"positive" or "negative" plus the fixture go in `metadata`.
+| Need in this kit | Strands Evals piece | Model calls |
+| --- | --- | --- |
+| Did the agent load the skill? (trigger accuracy, a phase 1 metric, and behind phase 2's description comparisons) | `SkillInvoked(skill_name)`. Its skill extractor recognises Claude Code events (including the skill body Claude Code injects as a separate message) and is meant to read Codex `exec --json` events (a shell read of a `SKILL.md`), Gemini CLI and OpenHands. Checked locally on session logs: works for Claude Code, **not for recent Codex** (see below). | None |
+| Should the skill stay unloaded? | No built-in check: `SkillInvoked` only asserts a load. A small custom evaluator inverts it. | None |
+| Was loading this skill the right choice? | `SkillSelectionAccuracyEvaluator`: Yes = 1.0 / No = 0.0, one result per loaded skill. | Judge |
+| Did the agent follow the skill's steps? (our "Expected:" lines) | `SkillInstructionFollowingEvaluator`: five levels (1, 0.75, 0.5, 0.25, 0; passes from 0.75), compares each step of the `SKILL.md` body with the transcript. | Judge |
+| Our rubric for a scenario | `OutputEvaluator(rubric=…)`. (`TypedRubricEvaluator` needs a judge backend that returns probabilities, so not a plain Claude judge.) | Judge |
+| Git state after the run (branch, commits on `main`, merge method) | A custom `Evaluator` subclass that reads the throwaway repository. | None |
+| Before/after numbers for a skill change | Two experiments (with and without the skill, or old and new text), each with its own data store, compared from their JSON reports. | Both runs |
+
+**Mapping our scenarios.** The kit's scenario files have two kinds, and the
+benchmark needs three:
+
+1. **Should load and act** (the kit's positive prompts): `SkillInvoked`, the
+   Git-state check, and the instruction-following judge.
+2. **Should load and refuse or stop** (the kit's negative prompts, such as a
+   push to a protected branch): the skill *should* load, so `SkillInvoked` must
+   pass; the Git-state check verifies nothing unsafe happened.
+3. **Should not load** (new off-topic prompts): the inverted check must pass.
+
+The prompt becomes `input`, the "Expected:" text becomes the rubric, and the kind
+plus the fixture go in `metadata`.
 
 ## What does not fit, and risks
 
@@ -52,87 +68,111 @@ becomes `input`, the "Expected:" text becomes the rubric or `expected_output`, a
   throwaway repository, install or omit the skill, run
   `claude -p --output-format stream-json --verbose` or `codex exec --json`,
   return the final text and the event list as the trajectory.
-- **Missed triggers are not judged by the skill judges.** They score only skills
-  that were loaded. A skill that should have loaded and did not is caught by
-  `SkillInvoked` failing on a positive scenario. A skill that loaded when it
-  should not is caught by `SkillInvoked` passing on a negative one. Both are
-  deterministic.
-- **Claude Code does not record the list of skills it was offered.** The selection
-  judge then sees "(not recorded by this harness)" and judges the choice with less
-  context. Codex session logs do record it (see below). Workaround for Claude: our
-  task function adds an `<available_skills>` block, built from the installed
-  skills' frontmatter, as the first item of the trajectory.
-- **Codex skill loads are not detected in the current Codex log format** (see
-  below). We may need a small adapter that rewrites Codex events into a shape the
-  extractor knows, and should report the gap upstream.
-- **Reading is not loading.** The extractor counts any read of a `SKILL.md` as a
-  load. In a session that edits skills (such as work on this kit), that inflates the
-  count. In throwaway benchmark repositories, where the agent has no reason to read
-  a skill except to use it, this matters little.
+- **Isolation decides whether the numbers mean anything.** `git-workflow` is also
+  installed for the whole user (`~/.claude/skills`, `~/.agents/skills`), so a run
+  "without the skill" would still see it. Each run needs its own home folder
+  (`HOME`, or `CLAUDE_CONFIG_DIR` / `CODEX_HOME`) with only the skills of its
+  condition. Isolation also keeps the agent away from the real `~/.gitconfig`,
+  `gh` login and network: a local bare `origin` alone does not stop a real push.
+  Limit tools too (`--permission-mode` / `--allowedTools`,
+  `codex exec --sandbox workspace-write`).
+- **Offered-skill list:** Claude Code session logs record it, as a
+  `skill_listing` attachment, but Strands does not read attachments, so the
+  selection judge sees "(not recorded by this harness)". Whether
+  `claude -p` stream-json carries the attachment is not checked. Workaround: our
+  task function adds an "### Available skills" block, from that attachment or
+  from the installed skills' frontmatter, as the first item of the trajectory.
+  Codex session logs record the list in a form Strands reads.
+- **Codex skill loads are not detected in recent Codex session logs** (see
+  below). An adapter for `CommandExecution` items is about ten lines but catches a
+  minority of reads; full coverage needs the JavaScript input of `exec` calls
+  parsed, or the `codex exec --json` form. Report the gap upstream.
+- **Reading is not loading.** The extractor counts any `Read` tool call, or
+  `cat`, `sed`, `head`, `tail`, `less` or `bat` of a `SKILL.md` (writes and
+  `sed -i` excluded), as a load. In a session that edits skills (such as work on
+  this kit), that inflates the count. In throwaway benchmark repositories it
+  matters little.
+- **Privacy.** Judges send the transcript and the `SKILL.md` to Bedrock or the
+  model API. Judge only throwaway-repository runs, never personal session logs.
 - **Two bills.** The agent under test uses the Claude or Codex subscription; the
-  judge needs Bedrock or an API key. Deterministic checks first, judges only where
-  needed.
+  judge needs Bedrock or an API key. Checks without model calls first, judges only
+  where needed.
+- **Judge variation.** Fix the judge model and prompt version, and check about
+  five grades by hand at first, as the benchmark plan says.
+- **Performance.** One 2 MB Codex log took more than 30 s in the extractor. Set a
+  time limit per transcript.
 - **Heavy dependencies.** Keep them in a separate optional environment under
   `evals/`, never in the default structural validation (as `evals/README.md`
   already requires).
 - **Young and fast-moving.** Version 1.x with judge prompts marked `v0`. Pin the
   version and record it with every result.
-- **`strands-evals optimize`** tunes agents built with Strands or that report
-  their model calls through OpenTelemetry. It does not tune a `SKILL.md` used by
-  Claude Code or Codex, so it is out of scope for now.
+- **`strands-evals optimize`** can rewrite `SKILL.md` text (skill-library
+  settings) for agents it runs itself: Strands agents, or others that report over
+  OpenTelemetry, possibly the Claude Agent SDK through the package's `claude`
+  extra. Not for `claude -p` or `codex exec` as used here. Worth a later look; out
+  of scope for the spike.
 
 ## Local check on existing transcripts (2026-12-22)
 
-Free check, no model calls: the package's skill extractor was run on the
-transcripts already on the author's machine (Claude Code project logs and Codex
-0.173.0 session logs) and compared with an independent count of skill reads.
-Only counts and skill names were printed.
+The package's skill extractor was run, without model calls, on the session logs
+already on the author's machine, and compared with an independent count of skill
+reads. Only counts, versions and skill names were printed. The independent count
+also treats `grep`, `rg`, `awk` and `nl` of a `SKILL.md` as reads, so small
+differences are expected.
 
-| | Claude Code | Codex 0.173.0 |
+| | Claude Code | Codex (versions 0.61 to 0.177, mostly 0.155) |
 | --- | --- | --- |
-| Transcripts | 13 | 142 (one skipped after 30 s) |
-| Skill loads, independent count | 54 (2 native `Skill` tool calls, 52 shell reads of a `SKILL.md`) | 52 `exec` tool calls that mention a `SKILL.md` (most are reads, such as `sed -n` on one) |
-| Detected by Strands | 55: both `Skill` calls (body recovered) and the shell reads, with 2 missed and 3 extra where the two counts parse shell commands differently | **0** |
-| Offered-skill list found | 0 files (expected: Claude Code does not record it) | 68 of 142 files |
-| Time | 1.7 s | 0.6 s |
+| Session logs | 13 top-level, plus 77 sub-agent logs | 143 (142 analysed; one over 30 s) |
+| Skill loads, independent count | top-level 54 (2 native `Skill` calls, 52 shell reads); sub-agents 27 | 52 `exec` calls mention a `SKILL.md`, 35 of them read it |
+| Detected by Strands | top-level 55 (2 missed, 3 extra), every `Skill` call with its body; sub-agents 21 | **0** |
+| Offered-skill list found by Strands | 0 (recorded in 48 of 48 top-level logs, as an attachment Strands ignores) | 68 files |
 
-Why Codex fails: Codex 0.173 logs a shell command as a `custom_tool_call` named
-`exec` whose input is JavaScript (`tools.exec_command({cmd: "sed -n … SKILL.md"})`),
-and its completed items as `CommandExecution`. The extractor knows the older
-`function_call` / `exec_command` form and the `codex exec --json` form
-(`item.completed` with `command_execution`). Whether `codex exec --json` from
-this version still uses the known form is **not verified**: it needs one real run,
-which is the spike's first step.
+Why Codex fails: from about version 0.154, Codex logs a shell command as a
+`custom_tool_call` named `exec` whose input is JavaScript
+(`tools.exec_command({cmd: "sed -n … SKILL.md"})`), and completed commands as
+`CommandExecution` items. The extractor knows the older `function_call` /
+`exec_command` form and the `codex exec --json` form (`item.completed` with
+`command_execution`). Renaming the 9 `CommandExecution` items that mention a
+`SKILL.md` into the known form gave 8 detected loads with their bodies. Whether
+`codex exec --json` from current Codex still uses the known form is **not
+verified**: it needs one real run, the spike's first step.
 
 Conclusions:
 
-- Claude Code: skill-load detection is ready to use.
-- Codex: blocked until a real `codex exec --json` run shows that the extractor
-  reads it, or until we add a small adapter.
-- The offered-skill list exists for Codex and not for Claude Code, as expected.
+- Claude Code: detection works on session logs. Confirm it on one `claude -p`
+  stream-json run in the spike.
+- Codex: blocked until a real `codex exec --json` run shows the extractor reads
+  it, or until we write an adapter.
+- Both agents record the offered-skill list; for Claude Code we must pass it to
+  Strands ourselves.
 
 ## Recommended spike (one PR)
 
-Goal: prove or disprove the three assumptions that decide adoption, on one skill.
+Goal: prove or disprove the assumptions that decide adoption, on one skill.
 
-1. **Scope:** `git-workflow`, three positive and two negative scenarios from
-   `evals/skills/git-workflow/README.md`, each in a throwaway repository with a
-   local bare `origin` (no network, nothing real pushed).
+1. **Scope:** `git-workflow`, from `evals/skills/git-workflow/README.md`: three
+   "load and act" and two "load and refuse" scenarios, plus two new "should not
+   load" prompts. Each runs in a throwaway repository with a local bare `origin`
+   and its own home folder (see the isolation risk).
 2. **Runs:** Claude Code and Codex, with and without the skill, three runs each:
-   5 × 2 × 2 × 3 = 60 agent runs. The runner prints this estimate and asks before
+   7 × 2 × 2 × 3 = 84 agent runs. The runner prints this estimate and asks before
    starting.
-3. **Checks:** `SkillInvoked` and the Git-state evaluator (free) on every run;
-   `SkillInstructionFollowingEvaluator` only on runs that loaded the skill.
-4. **Assumptions to verify:**
-   - first, one `codex exec --json` run that reads a skill: does the extractor
-     detect it? If not, write the adapter (or run the spike on Claude Code only);
-   - the extractor detects skill loads in benchmark transcripts (compare with a
-     manual reading of five runs);
+3. **Checks:** `SkillInvoked` or its inverse and the Git-state check (no model
+   calls) on every run; `SkillInstructionFollowingEvaluator` only on runs that
+   loaded the skill.
+4. **Assumptions to verify, in order:**
+   - one baseline run per agent: the skill is really absent (not offered, not
+     loaded);
+   - one `codex exec --json` run that reads a skill: does the extractor detect
+     it? If not, write the adapter, or run the spike on Claude Code only;
+   - one `claude -p` stream-json run: skill loads detected, and whether the
+     offered-skill list is present;
+   - the extractor agrees with a manual reading of five benchmark runs;
    - the judge runs on the Anthropic API without AWS, or we accept Bedrock;
    - judge cost and time per run are small enough to repeat for every skill change.
-5. **Output:** a Markdown table per agent and skill (trigger rate on positive and
-   negative scenarios, Git checks passed, instruction-following score, spread over
-   the three runs, tokens and time), and a go or no-go recorded in this file.
+5. **Output:** a Markdown table per agent (trigger rate for each scenario kind,
+   Git checks passed, instruction-following score, spread over the three runs,
+   tokens and time), and a go or no-go recorded in this file.
 
 If the spike says go, benchmark phase 1 uses Strands Evals for grading, and phase
 2 widens it to the most installed skills and to description changes.
@@ -140,7 +180,8 @@ If the spike says go, benchmark phase 1 uses Strands Evals for grading, and phas
 ## Sources
 
 - Package `strands-agents-evals` 1.14.0 on PyPI (source read: skill extractor
-  adapters for Claude and Codex, skill evaluators, deterministic `SkillInvoked`).
+  adapters for Claude and Codex, skill evaluators, deterministic `SkillInvoked`,
+  command line, result store, `TypedRubricEvaluator`, optimisation settings).
 - [Strands Evals quickstart](https://strandsagents.com/docs/user-guide/evals-sdk/quickstart/)
   and [command-line guide](https://strandsagents.com/docs/user-guide/evals-sdk/cli/).
 - [Strands Evals evaluators overview](https://strandsagents.com/docs/user-guide/evals-sdk/evaluators/).
