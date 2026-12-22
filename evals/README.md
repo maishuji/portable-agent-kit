@@ -6,3 +6,5 @@ Use evaluations to check behavior, not only file syntax.
 - `agents/<agent-name>/` should contain representative tasks, expected outputs, permissions, and a rubric.
 
 Keep slow or paid model evaluations separate from the default structural validation workflow.
+
+Tooling study: [Strands Evals](strands-evals-study.md) as the grading layer for a skills benchmark.
