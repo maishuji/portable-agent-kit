@@ -125,7 +125,7 @@ differences are expected.
 | Session logs | 13 top-level, plus 77 sub-agent logs | 143 (142 analysed; one over 30 s) |
 | Skill loads, independent count | top-level 54 (2 native `Skill` calls, 52 shell reads); sub-agents 27 | 52 `exec` calls mention a `SKILL.md`, 35 of them read it |
 | Detected by Strands | top-level 55 (2 missed, 3 extra), every `Skill` call with its body; sub-agents 21 | **0** |
-| Offered-skill list found by Strands | 0 (recorded in 48 of 48 top-level logs, as an attachment Strands ignores) | 68 files |
+| Offered-skill list found by Strands | 0 (recorded in 12 of 13 top-level logs, 48 listings, as an attachment Strands ignores) | 68 files |
 
 Why Codex fails: from about version 0.154, Codex logs a shell command as a
 `custom_tool_call` named `exec` whose input is JavaScript
