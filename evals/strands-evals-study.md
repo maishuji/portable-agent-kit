@@ -91,7 +91,7 @@ Only counts and skill names were printed.
 | | Claude Code | Codex 0.173.0 |
 | --- | --- | --- |
 | Transcripts | 13 | 142 (one skipped after 30 s) |
-| Skill loads, independent count | 54 (2 native `Skill` tool calls, 52 shell reads of a `SKILL.md`) | about 52 shell reads in the raw logs |
+| Skill loads, independent count | 54 (2 native `Skill` tool calls, 52 shell reads of a `SKILL.md`) | 52 `exec` tool calls that mention a `SKILL.md` (most are reads, such as `sed -n` on one) |
 | Detected by Strands | 55: both `Skill` calls (body recovered) and the shell reads, with 2 missed and 3 extra where the two counts parse shell commands differently | **0** |
 | Offered-skill list found | 0 files (expected: Claude Code does not record it) | 68 of 142 files |
 | Time | 1.7 s | 0.6 s |
