@@ -24,6 +24,7 @@ These pages go deeper.
 | [Distribution](distribution.md) | Installing skills by copy or link, and the Zed example. |
 | [Compatibility](compatibility.md) | Client-specific discovery paths. |
 | [Hooks](hooks.md) | Opt-in project hooks: architecture, installation and security. |
+| [Design: Git protection hooks](design/vcs-protection-hooks.md) | Proposed Git hooks that refuse commits on `main`/`dev` and AI attribution. |
 | [Generated hook catalog](generated/hooks-catalog.md) | Facts generated from the hook definitions; do not edit by hand. |
 | [Worktree inventory](worktree-inventory.md) | Read-only check of parallel worktrees. |
 | [Authoring skills](authoring-skills.md) | How to write a new skill. |
