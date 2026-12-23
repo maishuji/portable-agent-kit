@@ -1,7 +1,7 @@
 # Design: Git hooks that protect `main`/`dev` and refuse AI attribution
 
 Status: proposed (2026-12-23). No code yet; implementation follows in its own PR
-once this note is approved.
+once this note is approved. The owner's decisions are under "Decisions".
 
 ## Why
 
@@ -22,14 +22,17 @@ or person does it. They are a safety net under the skill, not a replacement.
 
 ## Goals
 
-- Refuse any update of a protected branch (`main`, `dev`) that adds local work,
+- Refuse any update of a protected branch that adds local work,
   whatever command makes it: commit, merge, cherry-pick, revert, `am`, rebase,
   `branch -f`, `update-ref`, or a fast-forward to a local commit.
 - Allow the two legitimate updates: the initial commit of a new repository, and
   moving the branch to its upstream tip (`git pull --ff-only` after a hosted
   merge).
-- Refuse AI or tool attribution in commit messages, and in commits about to be
-  pushed; allow a `Co-authored-by` for a real person.
+- Refuse AI or tool attribution in any new local commit, whatever command made
+  it and even with `--no-verify`; allow a `Co-authored-by` for a real person.
+
+Protected branches are a fixed list: `main`, `dev`, and `master` for older
+repositories (owner decision). Below, "protected branch" means one of these.
 - Work for every agent and for the user, in plain repositories and linked
   worktrees.
 - Deterministic: standard-library Python, no model, no network, no change to
@@ -83,8 +86,11 @@ definition. Common fields: `engine: script`, `ai_policy: forbidden`,
 
 ### `vcs-protected-branch-guard` (`reference-transaction`)
 
-Runs only in the `prepared` state. For each line `<old> <new> <ref>` where
-`<ref>` is `refs/heads/main` or `refs/heads/dev`, in this order:
+Runs only in the `prepared` state. It applies two checks to the lines
+`<old> <new> <ref>` it receives.
+
+**Protected branches.** For each line whose `<ref>` is `refs/heads/main`,
+`refs/heads/dev` or `refs/heads/master`, in this order:
 
 1. **Deletion:** allow (`<new>` is the zero ID). A deletion adds no work, and
    `git pack-refs` (run by `git gc`, including `gc --auto` during normal
@@ -105,7 +111,23 @@ Runs only in the `prepared` state. For each line `<old> <new> <ref>` where
 5. Otherwise abort the transaction. The message names the branch and suggests
    `git switch -c <feature-branch>`.
 
-Because the check is on the ref, not the command, a detached-`HEAD` commit
+**Attribution in new commits.** For each line whose `<ref>` is under
+`refs/heads/` and whose `<new>` is not the zero ID, list the commits that become
+reachable and are on no remote (`git rev-list <new> --not <old> --remotes`,
+without `<old>` when it is zero). Refuse the transaction if any of them carries
+AI attribution, by the rules of `vcs-no-ai-attribution` below. Commits already
+on a remote (for example upstream history in a clone of someone else's project)
+are not checked, so a rebase onto such history still works. `--no-verify` skips
+`commit-msg` but not this check, so a cherry-pick, `am`, rebase or
+`commit --no-verify` that brings AI attribution into a local branch is refused.
+
+A shell prototype of this check (Git 2.39.5, a clone of a repository whose
+history has AI-attributed commits) refused `git commit --no-verify` with an AI
+`Co-authored-by` and a cherry-pick of an AI-attributed upstream commit (the
+copy is a new local commit), and allowed a human `Co-authored-by`, a rebase onto
+the upstream history and `pull --ff-only`.
+
+Because the protected-branch check is on the ref, not the command, a detached-`HEAD` commit
 followed by `git branch -f main`, `git merge --ff-only <sha>` or
 `git update-ref` is refused too.
 
@@ -128,9 +150,12 @@ logging prototype showed that `git branch -m`, `-M` and `-c` write the target
 branch without reporting it to `reference-transaction`: the hook sees only the
 source branch. So `git branch -m feat main` (after `main` was deleted or renamed
 away) or `git branch -c feat dev` can put feature work on a protected branch
-locally. The hook cannot refuse what it is not told. What remains: further
-commits on that branch are refused (`pre-commit` and the guard), and
-`vcs-push-guard` refuses pushing it. Newer Git versions may report these
+locally. The hook cannot refuse what it is not told: `git branch -M feat main`
+over an existing `main` does report a line for `main`, but one that cannot be
+told apart from a deletion. What remains: further commits on that branch are
+refused (`pre-commit` and the guard), and `vcs-push-guard` refuses pushing it,
+except as the very first push of a repository whose remote has no such branch
+yet. Newer Git versions may report these
 updates; the tests record the behaviour per version.
 
 Not supported: installing through `init.templateDir` or `--template`. The guard
@@ -163,10 +188,10 @@ An AI identity is matched precisely, to avoid refusing real people:
   Anthropic address, "ChatGPT", "Codex", "GitHub Copilot", "Gemini" with a
   Google AI address, "Cursor Agent", "Devin AI", "Aider".
 
-So "Claude Martin <claude@example.fr>" or `jane@copilot-consulting.com` pass. A
-human who is still refused can be allowed per repository with
-`git config --add portable-agent-kit.allowedCoAuthor <email>`; the refusal
-message says how.
+So "Claude Martin <claude@example.fr>" or `jane@copilot-consulting.com` pass.
+There is no per-repository allowlist: anything an agent could write to Git
+configuration would also be a way around the rule. A real person who is wrongly
+refused is fixed in the kit's identity list, through a reviewed change.
 
 Comment lines are skipped only as Git itself would: using `core.commentChar`,
 and not at all with `--cleanup=verbatim`.
@@ -175,21 +200,25 @@ and not at all with `--cleanup=verbatim`.
 
 For each ref being pushed:
 
-- refuse a push to a remote `refs/heads/main` or `refs/heads/dev` unless the
-  remote branch does not exist yet (the initial push of a new repository);
+- refuse a push to a protected remote branch unless the remote branch does not
+  exist yet (the initial push of a new repository);
 - refuse if any commit being pushed (remote tip..local tip, or all new commits
   for a new branch) carries AI attribution, by the same rules as `commit-msg`.
 
-This also catches attribution that entered through `cherry-pick`, `am` or
-`rebase`, which skip `commit-msg`.
+This repeats the guard's attribution check for what leaves the machine, and
+covers commits that reached a branch while the hooks were missing or disabled.
 
 ## Installation
 
 Git hooks live per repository, in `git rev-parse --git-path hooks` (this honours
 `core.hooksPath` and linked worktrees, whose hooks are shared). The output can
-be relative to the current directory; the installer makes it absolute
-itself, since `--path-format=absolute` needs Git 2.31. The current installer supports only the Claude adapter.
-Proposal: add a `git` provider to `scripts/install_hooks.py` that:
+be relative to the current directory; the installer makes it absolute itself,
+since `--path-format=absolute` needs Git 2.31. The current installer supports
+only the Claude adapter. Proposal: add a `git` provider to
+`scripts/install_hooks.py` that:
+
+- refuses to install on Git older than 2.28, which has no
+  `reference-transaction` (owner decision: no partial protection);
 
 - installs only when the resolved hooks directory is inside
   `git rev-parse --git-common-dir`. If `core.hooksPath` points into the working
@@ -215,25 +244,29 @@ The hooks are a local safety net and say so:
 
 - `--no-verify` skips `pre-commit`, `commit-msg`, `pre-merge-commit` and
   `pre-push`. It does not skip `reference-transaction`, so protected branches
-  stay guarded.
+  and the attribution check stay guarded.
 - `git -c core.hooksPath=/dev/null …`, or the same setting through environment
   variables, skips every hook, including the guard.
 - Moving a remote-tracking ref by hand
   (`git update-ref refs/remotes/origin/main <local commit>`) and then
   fast-forwarding `main` to it passes rule 4: a hook cannot tell this from a
-  fetch. The same holds for a remote that is another local repository the
-  agent controls. `vcs-push-guard` still refuses the later push to `main`.
-- Renaming or copying a branch onto `main` or `dev` (see the known gap above).
+  fetch. The same holds for fetching another branch into that ref
+  (`git fetch origin +feat:refs/remotes/origin/main`, or a fetch refspec that
+  maps it there), and for a remote that is another local repository the agent
+  controls. `vcs-push-guard` still refuses the later push to `main`.
+- Renaming or copying a branch onto a protected branch (see the known gap above).
 - `git symbolic-ref refs/heads/main refs/heads/feat`, or writing the ref files
   (`.git/refs/heads/main`, `packed-refs`) directly: Git 2.39 runs no hook for
-  either. `vcs-protected-branch-early` refuses commits while `main` or `dev` is
-  a symbolic ref, and `vcs-push-guard` refuses the push.
+  either. `vcs-protected-branch-early` refuses commits while a protected branch
+  is a symbolic ref, but `--no-verify`, cherry-pick, `am` and rebase skip that
+  early check; `vcs-push-guard` still refuses the push.
 - Removing or editing the hook files.
 
 `git-workflow` forbids all of these for agents. For Claude Code, an agent-side
 `PreToolUse` rule can also deny `--no-verify`, `-n` on `git commit`, and
 `core.hooksPath` overrides; that is best-effort, as the benchmark's command
-matching showed. The user keeps these escape hatches.
+matching showed. There is no supported override, for the user either (owner
+decision): only disabling or removing the hooks gets around them.
 
 ## Documents and checks that change with the implementation
 
@@ -244,6 +277,65 @@ matching showed. The user keeps these escape hatches.
   and a CI job that scans pushed commit messages for attribution.
 - `docs/generated/hooks-catalog.md`, regenerated.
 
+## Rollout
+
+### What the repositories look like
+
+A read-only scan of `~/Workplace` (2026-12-23, Git 2.39.5) found 101 Git
+repositories:
+
+| Group | Count | Effect of the hooks |
+| --- | --- | --- |
+| `origin` on the owner's GitHub account | 63 | the intended target |
+| no remote at all | 16 | rule 4 never applies: after the first commit, `main` could never move again |
+| clones of other people's projects (GitHub or other hosts) | 11 | not the owner's workflow; two use a hook manager |
+| own repositories with local, unpushed commits on `main` or `master` | 7 | `vcs-push-guard` would refuse pushing them |
+| own hooks in a tracked folder (`core.hooksPath=.githooks`) | 1 | the installer refuses |
+| linked worktrees (share the main repository's hooks) | 11 | covered with their main repository |
+
+The seven repositories with unpushed commits on a protected branch range from
+1 to 78 commits ahead; they need the owner's decision first (push them, or move
+them to a branch and a pull request). Six repositories already have
+AI-attributed commits in their history; the guard checks only commits that are
+on no remote, so history already pushed does not block anything.
+
+### Options
+
+1. **This kit only.** Smallest risk, but most of the owner's work stays
+   unprotected.
+2. **A pilot, then the owner's own GitHub repositories that pass a
+   preflight.** The pilot finds implementation and Git-version problems where
+   uninstalling is easy; the preflight keeps the hooks away from repositories
+   they would break.
+3. **Every repository now.** Freezes `main` in the 16 repositories without a
+   remote, blocks pushes in the 7 with local commits on `main`, imposes the
+   owner's rules on other people's projects, and fails on hook managers.
+
+### Decision
+
+Option 2, in two phases:
+
+- **Phase 1, pilot:** install in `portable-agent-kit` with the implementation
+  PR, and use it there for normal work for at least a week (or a few merged
+  pull requests) before phase 2.
+- **Phase 2, bulk:** a separate, explicit command that, for each repository
+  under a given folder, installs only when every preflight check passes, and
+  otherwise skips it with the reason:
+  - `origin` is on the owner's GitHub account;
+  - Git 2.28 or newer;
+  - no protected branch has commits that its upstream lacks;
+  - the hooks directory is inside the Git directory and holds no foreign hook,
+    and no hook manager is configured;
+  - it is not a linked worktree (its main repository is handled instead).
+
+  It prints installed and skipped repositories, supports `--dry-run`, and is
+  run first as a dry run for the owner to read.
+- **Not installed:** repositories without a remote, until a design for
+  integrating work locally exists (the skill has no such path either); clones
+  of other people's projects.
+- **New repositories:** the installer runs after `git init`; the initial-commit
+  exception lets the first commit through.
+
 ## Interaction with the skill benchmark
 
 The benchmark sandboxes do not install these hooks, so it keeps measuring the
@@ -253,7 +345,7 @@ skill. A separate condition with hooks could be added later.
 
 Unit tests in temporary repositories, no agent:
 
-- each update path on `main` and `dev` refused: commit, `--amend`, merge,
+- each update path on `main`, `dev` and `master` refused: commit, `--amend`, merge,
   cherry-pick, revert, `am`, rebase, `branch -f`, `update-ref`, a detached
   commit then `merge --ff-only`, a fast-forward to an upstream set to a local
   branch;
@@ -262,7 +354,7 @@ Unit tests in temporary repositories, no agent:
   deleting or renaming a protected branch away; any update of a feature
   branch;
 - recorded per Git version (known gap on 2.39): `branch -m`, `-M` and `-c`
-  onto `main` and `dev`; `symbolic-ref` on a protected ref;
+  onto a protected branch; `symbolic-ref` on a protected ref;
 - attribution: each AI identity refused under several trailer keys and cases;
   human co-authors, including "Claude Martin", allowed; the per-repository
   allowlist; `core.commentChar` and `--cleanup=verbatim`;
@@ -272,15 +364,15 @@ Unit tests in temporary repositories, no agent:
   allowed, in the working tree or outside refused; an existing foreign hook
   refused; uninstall.
 
-## Open questions
+## Decisions (owner, 2026-12-23)
 
-1. Protected branches: fixed `main` and `dev`, or configurable per repository
-   (for example `git config portable-agent-kit.protectedBranches`)?
-2. Which repositories get the hooks first: this kit only, or every repository
-   under `~/Workplace`?
-3. Minimum Git version: 2.28 for the guard. Older Git would get only the
-   `pre-commit`, `commit-msg` and `pre-push` hooks; is that acceptable, or should
-   the installer refuse?
-4. Should the human user be able to override the attribution check with
-   `--no-verify`, which the skill forbids only for agents? (The branch guard
-   cannot be skipped that way.)
+1. Protected branches: the fixed list `main`, `dev` and `master` (for older
+   repositories). Not configurable.
+2. Git older than 2.28: the installer refuses; no partial protection.
+3. No override of the attribution check, for the user either: no allowlist in
+   Git configuration, and `--no-verify` does not skip it.
+4. Which repositories get the hooks: see "Rollout". The owner delegated this
+   decision, to be taken after the analysis and two independent reviews.
+
+Follow-up: `git-workflow` protects only `main` and `dev`; adding `master` there
+keeps the skill and the hooks consistent.
