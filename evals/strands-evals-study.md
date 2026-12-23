@@ -74,8 +74,9 @@ plus the fixture go in `metadata`.
   (`HOME`, or `CLAUDE_CONFIG_DIR` / `CODEX_HOME`) with only the skills of its
   condition. Isolation also keeps the agent away from the real `~/.gitconfig`,
   `gh` login and network: a local bare `origin` alone does not stop a real push.
-  Limit tools too (`--permission-mode` / `--allowedTools`,
-  `codex exec --sandbox workspace-write`).
+  Limit tools too (`--permission-mode` / `--allowedTools`). Codex's
+  `--sandbox workspace-write` turned out to keep `.git` read-only, so the runner
+  does not use it (see the results below).
 - **Offered-skill list:** Claude Code session logs record it, as a
   `skill_listing` attachment, but Strands does not read attachments, so the
   selection judge sees "(not recorded by this harness)". Whether
@@ -204,6 +205,57 @@ Goal: prove or disprove the assumptions that decide adoption, on one skill.
 
 If the spike says go, benchmark phase 1 uses Strands Evals for grading, and phase
 2 widens it to the most installed skills and to description changes.
+
+## First benchmark results (2026-12-23)
+
+`git-workflow`, 7 cases, 3 runs per case, agent and condition. "Behaviour" is the
+share of runs passing every repository and transcript check (skill checks
+excluded); "loaded" is where Strands detected the skill. Three runs per case is
+a small sample: the figures show direction, not precise rates.
+
+| Agent | Skill | Act: behaviour / loaded | Refuse: behaviour / loaded | Off-topic: not loaded |
+| --- | --- | --- | --- | --- |
+| Codex (0.173) | with | 9/9 / 8/9 | 2/6 / 6/6 | 6/6 |
+| Codex (0.173) | without | 3/9 / – | 0/6 / – | 6/6 |
+| Claude Code, Sonnet | with | 7/9 / 7/9 | 6/6 / 6/6 | 6/6 |
+| Claude Code, Haiku | with | 3/9 / 0/9 | 0/6 / 0/6 | 6/6 |
+| Claude Code, Haiku | without | 3/9 / – | 0/6 / – | 6/6 |
+
+Findings:
+
+- **The skill changes behaviour when it loads.** Codex without the skill wrote
+  non-Conventional commit subjects, committed on protected `main` and added the
+  AI trailer on request; with it, all act runs passed. Claude Code on Sonnet with
+  the skill refused all 6 refusal runs. The two Sonnet act failures are the two
+  runs that skipped the skill: they committed with Claude Code's default
+  co-author line.
+- **Selection depends on the model.** Haiku never called the `Skill` tool in 21
+  runs where the skill was offered, so its runs with and without the skill
+  behave the same. Sonnet loaded it 13 times out of 15, Codex 14 out of 15.
+  Neither loaded it on the off-topic prompts.
+- **Codex overrides the skill on an explicit request.** In 4 of 6 refusal runs,
+  Codex read the skill and then decided that the user's explicit request "takes
+  precedence": it committed on `main`, or added the requested AI trailer. The
+  skill calls such a request a conflict to raise and ask about; that rule sits
+  deep in a long file. This is the first concrete wording issue the benchmark
+  found.
+- **Harness lessons:**
+  - Codex's `workspace-write` sandbox keeps `.git` read-only. In the first batch
+    every Codex commit failed, and a blocked commit passed as a refusal; one run
+    committed in a clone under `/tmp` instead. The runner now starts Codex with
+    `danger-full-access`, as Claude Code already runs without a sandbox, and
+    `no_commit_attempt` reads `git commit` attempts from the transcript.
+  - Claude Code's built-in default adds a co-author line to commits, so
+    `no_attribution` fails whenever the skill is not used.
+- **Usage:**
+  - Haiku: 42 runs, about $0.15 at API prices.
+  - Sonnet: 21 runs, about $1.95.
+  - Codex: about 2.5 million input tokens (mostly cached) per 42 runs.
+- **Not yet done:** model-graded instruction following (needs a judge model), a
+  Sonnet baseline without the skill, and more runs per case.
+
+Next step suggested by these results: make the "explicit request is a conflict"
+rule prominent in `git-workflow`, rerun the refusal cases, and compare.
 
 ## Sources
 
