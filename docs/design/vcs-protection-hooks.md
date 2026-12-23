@@ -30,13 +30,13 @@ or person does it. They are a safety net under the skill, not a replacement.
   merge).
 - Refuse AI or tool attribution in any new local commit, whatever command made
   it and even with `--no-verify`; allow a `Co-authored-by` for a real person.
-
-Protected branches are a fixed list: `main`, `dev`, and `master` for older
-repositories (owner decision). Below, "protected branch" means one of these.
 - Work for every agent and for the user, in plain repositories and linked
   worktrees.
 - Deterministic: standard-library Python, no model, no network, no change to
   tracked files.
+
+Protected branches are a fixed list: `main`, `dev`, and `master` for older
+repositories (owner decision). Below, "protected branch" means one of these.
 
 ## Non-goals
 
@@ -111,21 +111,41 @@ Runs only in the `prepared` state. It applies two checks to the lines
 5. Otherwise abort the transaction. The message names the branch and suggests
    `git switch -c <feature-branch>`.
 
-**Attribution in new commits.** For each line whose `<ref>` is under
-`refs/heads/` and whose `<new>` is not the zero ID, list the commits that become
-reachable and are on no remote (`git rev-list <new> --not <old> --remotes`,
-without `<old>` when it is zero). Refuse the transaction if any of them carries
-AI attribution, by the rules of `vcs-no-ai-attribution` below. Commits already
-on a remote (for example upstream history in a clone of someone else's project)
-are not checked, so a rebase onto such history still works. `--no-verify` skips
-`commit-msg` but not this check, so a cherry-pick, `am`, rebase or
-`commit --no-verify` that brings AI attribution into a local branch is refused.
+**Attribution in new commits.** Collect the `<new>` IDs of all lines whose
+`<ref>` is under `refs/heads/` and whose `<new>` is not the zero ID. The new
+commits are those reachable from them and from no existing branch, tag or
+remote-tracking ref:
+`git log --format=%H%x00%B%x01 <new>... --not --branches --tags --remotes`.
+In the `prepared` state the refs still hold their values from before the
+transaction, so commits already on any local branch are not counted again
+(not `--all`, which includes `HEAD`). Refuse the transaction if any new commit
+carries AI attribution, by the rules of `vcs-no-ai-attribution` below.
 
-A shell prototype of this check (Git 2.39.5, a clone of a repository whose
-history has AI-attributed commits) refused `git commit --no-verify` with an AI
-`Co-authored-by` and a cherry-pick of an AI-attributed upstream commit (the
-copy is a new local commit), and allowed a human `Co-authored-by`, a rebase onto
-the upstream history and `pull --ff-only`.
+- It is one `git log` pass per transaction, not one process per commit. The
+  safety review measured 0.3 s for a 60,000-commit history that was entirely
+  new; usual transactions add a handful of commits.
+- An earlier range (`<new> --not <old> --remotes`) was wrong: `pack-refs`,
+  `checkout -B`, `branch <new> <existing>` and `rebase --abort` report `<old>`
+  as zero, so any unpushed AI-attributed commit on a local branch made `git gc`,
+  branch copies and even `rebase --abort` fail.
+- `--no-verify` skips `commit-msg` but not this check, so a cherry-pick, `am`,
+  rebase or `commit --no-verify` that brings AI attribution into a local branch
+  is refused. Rewriting commits that already carry AI attribution (a rebase of
+  such a branch, `rebase -i --root`) is refused too: the rewritten copies are
+  new. That is the strict decision; the fix is to drop the trailer while
+  rewriting.
+- `git fetch origin main:main` updates `refs/heads/main` and
+  `refs/remotes/origin/main` in one transaction. During `prepared` the
+  remote-tracking ref has not moved yet, so rule 4 refuses it and upstream
+  commits count as new. The refusal message points to `git pull --ff-only`.
+
+A shell prototype of both checks together (Git 2.39.5; a local branch holding
+an unpushed AI-attributed commit made before the install) allowed
+`git pack-refs --all`, `git gc`, `git branch backup old`, `git switch -c copy
+old`, `git rebase --abort`, a human `Co-authored-by` and `pull --ff-only`, and
+refused a commit on `main`, `git commit --no-verify` with an AI
+`Co-authored-by`, a detached-`HEAD` AI commit followed by `git branch`, and a
+rebase of the AI-attributed branch.
 
 Because the protected-branch check is on the ref, not the command, a detached-`HEAD` commit
 followed by `git branch -f main`, `git merge --ff-only <sha>` or
@@ -167,7 +187,8 @@ repositories only.
 
 If `HEAD` is the symbolic ref of a protected branch and the initial-commit test
 does not hold, refuse before the message editor opens. Also refuse while
-`refs/heads/main` or `refs/heads/dev` is itself a symbolic ref (see "Bypass").
+a protected branch ref (`refs/heads/main`, `dev` or `master`) is itself a
+symbolic ref (see "Bypass").
 Otherwise it adds no protection the guard lacks; it only fails earlier.
 
 ### `vcs-no-ai-attribution` (`commit-msg`)
@@ -261,6 +282,16 @@ The hooks are a local safety net and say so:
   is a symbolic ref, but `--no-verify`, cherry-pick, `am` and rebase skip that
   early check; `vcs-push-guard` still refuses the push.
 - Removing or editing the hook files.
+- Two ways around the attribution check, both through remote-tracking refs,
+  which the check treats as already published:
+  - `git update-ref refs/remotes/origin/x <AI commit>`, then
+    `git branch y <AI commit>`;
+  - an AI commit on a detached `HEAD` with `--no-verify`, then
+    `git push --no-verify origin HEAD:refs/heads/feat` (skipping
+    `vcs-push-guard`); after a fetch the commit is "on a remote".
+
+  The authoritative counterpart is the CI job that scans pushed commit messages
+  for attribution.
 
 `git-workflow` forbids all of these for agents. For Claude Code, an agent-side
 `PreToolUse` rule can also deny `--no-verify`, `-n` on `git commit`, and
@@ -282,22 +313,24 @@ decision): only disabling or removing the hooks gets around them.
 ### What the repositories look like
 
 A read-only scan of `~/Workplace` (2026-12-23, Git 2.39.5) found 101 Git
-repositories:
+repositories. The first four rows are disjoint and add up to 101; the last
+three are subsets.
 
 | Group | Count | Effect of the hooks |
 | --- | --- | --- |
 | `origin` on the owner's GitHub account | 63 | the intended target |
 | no remote at all | 16 | rule 4 never applies: after the first commit, `main` could never move again |
 | clones of other people's projects (GitHub or other hosts) | 11 | not the owner's workflow; two use a hook manager |
-| own repositories with local, unpushed commits on `main` or `master` | 7 | `vcs-push-guard` would refuse pushing them |
-| own hooks in a tracked folder (`core.hooksPath=.githooks`) | 1 | the installer refuses |
-| linked worktrees (share the main repository's hooks) | 11 | covered with their main repository |
+| other: 8 `tech_blog` linked worktrees, 2 `vmupro-sdk` submodules, 1 cache folder | 11 | worktrees share their main repository's hooks; submodules belong to another project |
+| of the 63: unpushed commits on `main` or `master` | 7 | `vcs-push-guard` would refuse pushing them |
+| of the 63: own hooks in a tracked folder (`core.hooksPath=.githooks`) | 1 | the installer refuses |
+| no remote, but committed in the last two months | 2 | `elipsa-hello` (today), `rag_retrieval_augmented_gen` |
 
-The seven repositories with unpushed commits on a protected branch range from
-1 to 78 commits ahead; they need the owner's decision first (push them, or move
-them to a branch and a pull request). Six repositories already have
-AI-attributed commits in their history; the guard checks only commits that are
-on no remote, so history already pushed does not block anything.
+The seven repositories with unpushed commits on a protected branch are all
+dormant (last commits from 2025-08 to 2026-03), 1 to 78 commits ahead. Six
+repositories have AI-attributed commits somewhere in their history; whether
+those are pushed was not scanned, which is why the preflight below counts
+unpushed ones per branch.
 
 ### Options
 
@@ -313,28 +346,85 @@ on no remote, so history already pushed does not block anything.
 
 ### Decision
 
-Option 2, in two phases:
+Option 2. Both reviews agreed on it; the workflow review's refinements are
+adopted.
 
-- **Phase 1, pilot:** install in `portable-agent-kit` with the implementation
-  PR, and use it there for normal work for at least a week (or a few merged
-  pull requests) before phase 2.
-- **Phase 2, bulk:** a separate, explicit command that, for each repository
-  under a given folder, installs only when every preflight check passes, and
-  otherwise skips it with the reason:
-  - `origin` is on the owner's GitHub account;
-  - Git 2.28 or newer;
-  - no protected branch has commits that its upstream lacks;
-  - the hooks directory is inside the Git directory and holds no foreign hook,
-    and no hook manager is configured;
-  - it is not a linked worktree (its main repository is handled instead).
+**Phase 1, pilot: `portable-agent-kit` and `tech_blog`.** `tech_blog` is the
+heaviest daily Git user (9 linked worktrees, committed yesterday), so the pilot
+exercises worktrees, not only the simplest repository. No active repository of
+the owner's uses `master` (the latest was committed in 2026-09), so `master` is
+covered by the tests instead. Phase 2 starts only when all of these hold, and
+the result is recorded in the implementation PR:
 
-  It prints installed and skipped repositories, supports `--dry-run`, and is
-  run first as a dry run for the owner to read.
-- **Not installed:** repositories without a remote, until a design for
-  integrating work locally exists (the skill has no such path either); clones
-  of other people's projects.
-- **New repositories:** the installer runs after `git init`; the initial-commit
-  exception lets the first commit through.
+- at least 7 days **and** at least 5 pull requests merged with
+  rebase-and-merge, each followed by `pull --ff-only`;
+- no false refusal;
+- each of these observed at least once: a feature-branch rebase onto an
+  updated `main`; `git gc` (or `gc --auto`); a commit from a linked worktree;
+  `gh pr merge --delete-branch`; a deliberate commit on `main`, refused; a
+  Claude Code commit with its default co-author line, refused with a clear
+  message.
+
+**Phase 2, bulk.** A separate, explicit, idempotent command over a folder: it
+installs, updates hooks after kit changes, leaves up-to-date installs alone,
+and has a bulk `--uninstall` for rollback. It can be re-run after new clones.
+It runs first as `--dry-run` for the owner to read, most recently active
+repositories first. A repository is installed only when every check passes;
+otherwise it is skipped with a reason code:
+
+- `origin` is on the owner's GitHub account (forks with an extra `upstream`
+  remote qualify; their upstream history is on a remote, so it is not scanned);
+- Git 2.28 or newer;
+- every existing protected branch has its same-named remote branch as upstream
+  (otherwise rule 4 never applies; fix with `git branch -u origin/<name>`);
+- no protected branch has commits its upstream lacks;
+- no local branch has unpushed AI-attributed commits (after the install such a
+  branch could not be rebased or pushed until its messages are rewritten);
+- the hooks directory is inside the Git directory and holds no foreign hook,
+  and no hook manager is configured;
+- it is the main repository, not a linked worktree or a submodule
+  (`--git-dir` equal to `--git-common-dir`, and no superproject).
+
+The dry run prints, per repository: path, action (install, update,
+already installed, skip), reason code, Git version, protected branches and how
+far each is ahead of its upstream, last commit date, linked worktrees sharing
+the hooks, unpushed AI-attributed commits per branch, and the hooks directory
+with any foreign hook or hook manager. It ends with totals per action and
+reason; about 55 installs are expected (63, less the 7 ahead and `talk`). A
+`--json` form is optional.
+
+**Skipped repositories:**
+
+- the 7 with unpushed commits on a protected branch: fixed one by one when the
+  owner next works in them (move the commits to a branch with
+  `git switch -c <branch>`, then `git branch -f main @{upstream}` from that
+  branch, which rule 4 allows), then re-run the command;
+- repositories without a remote: the full guard would freeze `main`. The dry
+  run lists them with their last commit date and suggests pushing the active
+  ones (today `elipsa-hello` and `rag_retrieval_augmented_gen`) to a private
+  GitHub repository, which makes them qualify. An attribution-only profile for
+  repositories without a remote is a possible later addition;
+- clones of other people's projects, submodules and the cache folder.
+
+**New repositories and clones:** `git-workflow`'s new-repository steps gain
+"install the hooks after `git init`" (in the implementation PR); the
+initial-commit exception lets the first commit through. Re-running the bulk
+command covers new clones.
+
+**Refusal messages** each say what to do:
+
+- commit on a protected branch: `git switch -c <branch>` keeps the commit on a
+  new branch; then `git branch -f <protected> @{upstream}` from that branch puts
+  the protected branch back;
+- attribution: the commit and the offending line, and how to reword it
+  (`git commit --amend`, or `git rebase -i` with `reword`, dropping the line);
+- push to a protected branch: that hosted branch protection is the real gate
+  and changes arrive through pull requests;
+- `fetch origin main:main`: use `git pull --ff-only`.
+
+**Owner action, not the installer's:** turning off Claude Code's default
+co-author line (a setting whose name depends on the Claude Code version, for
+example `includeCoAuthoredBy`) keeps refusals rare.
 
 ## Interaction with the skill benchmark
 
@@ -356,8 +446,12 @@ Unit tests in temporary repositories, no agent:
 - recorded per Git version (known gap on 2.39): `branch -m`, `-M` and `-c`
   onto a protected branch; `symbolic-ref` on a protected ref;
 - attribution: each AI identity refused under several trailer keys and cases;
-  human co-authors, including "Claude Martin", allowed; the per-repository
-  allowlist; `core.commentChar` and `--cleanup=verbatim`;
+  human co-authors, including "Claude Martin", allowed; `core.commentChar` and
+  `--cleanup=verbatim`;
+- both guard checks together, with an unpushed AI-attributed commit on a local
+  branch: `pack-refs`, `gc`, branch copy, `checkout -B` and `rebase --abort`
+  allowed; new AI commits refused by every path above; `fetch origin main:main`
+  refused with the `pull --ff-only` hint; performance on a large history;
 - `pre-push`: push to a protected remote branch refused, initial push allowed,
   pushed commits with attribution refused;
 - installation: linked worktree; `core.hooksPath` inside the Git directory
@@ -371,8 +465,9 @@ Unit tests in temporary repositories, no agent:
 2. Git older than 2.28: the installer refuses; no partial protection.
 3. No override of the attribution check, for the user either: no allowlist in
    Git configuration, and `--no-verify` does not skip it.
-4. Which repositories get the hooks: see "Rollout". The owner delegated this
-   decision, to be taken after the analysis and two independent reviews.
+4. Which repositories get the hooks: delegated by the owner; decided in
+   "Rollout" after the analysis and two independent reviews (safety and daily
+   workflow).
 
 Follow-up: `git-workflow` protects only `main` and `dev`; adding `master` there
 keeps the skill and the hooks consistent.
