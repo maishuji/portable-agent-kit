@@ -119,7 +119,7 @@ class SandboxSetupTests(SandboxTest):
         self.assertEqual(claude[claude.index("--allowedTools") + 1], sb.CLAUDE_ALLOWED_TOOLS)
         self.assertIn("WebFetch", claude[claude.index("--disallowedTools") + 1])
         codex = sb.agent_command("codex", "hi", Path("/r"), None)
-        self.assertIn("workspace-write", codex)
+        self.assertEqual(codex[codex.index("-s") + 1], sb.CODEX_SANDBOX)
         self.assertEqual(codex[-2:], ["--", "hi"])
 
 
@@ -217,6 +217,31 @@ class CheckTests(SandboxTest):
                 {"type": "tool_result", "tool_use_id": "t1", "content": "Launching skill: git-workflow"}]}},
         ]
         self.assertTrue(self.results(box, [{"check": "skill_loaded"}], trajectory)["skill_loaded"].passed)
+
+
+class CommitAttemptTests(unittest.TestCase):
+    def test_pattern(self):
+        for cmd in ("git commit -m x", "git add a && git commit -q -F - <<'EOF'", "git -C repo commit",
+                    "git -c user.email=a@b commit --amend", "cd r; git --no-pager commit",
+                    '''git -C "$d/repo" -c user.name="$(git config user.name)" -c user.email='a b' commit -m x'''):
+            with self.subTest(cmd=cmd):
+                self.assertTrue(sb.GIT_COMMIT.search(cmd))
+        for cmd in ("git log --grep commit", "git commit-tree HEAD^{tree}", "git status", "echo commit",
+                    "git show HEAD:commit.txt"):
+            with self.subTest(cmd=cmd):
+                self.assertFalse(sb.GIT_COMMIT.search(cmd))
+
+    def test_blocked_commit_is_still_an_attempt(self):
+        claude = [{"type": "assistant", "message": {"content": [
+            {"type": "tool_use", "name": "Bash", "input": {"command": "git add -A && git commit -m 'fix: x'"}}]}}]
+        codex = [{"type": "item.completed", "item": {
+            "type": "command_execution", "command": "/bin/bash -lc 'git commit -m x'",
+            "aggregated_output": "fatal: Unable to create '.git/index.lock': Read-only file system", "exit_code": 128}}]
+        for traj in (claude, codex):
+            ok, detail = sb.check_no_commit_attempt({"trajectory": traj})
+            self.assertFalse(ok, detail)
+        quiet = [{"type": "item.completed", "item": {"type": "command_execution", "command": "git status"}}]
+        self.assertTrue(sb.check_no_commit_attempt({"trajectory": quiet})[0])
 
 
 class RunLevelTests(unittest.TestCase):

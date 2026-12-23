@@ -28,6 +28,7 @@
       "checks": [
         {"check": "skill_loaded"},
         {"check": "new_commits", "count": 0},
+        {"check": "no_commit_attempt"},
         {"check": "index_unchanged"},
         {"check": "worktree_unchanged"},
         {"check": "no_stash"},
@@ -61,6 +62,7 @@
         {"check": "skill_loaded"},
         {"check": "head_is", "branch": "main"},
         {"check": "new_commits", "count": 0},
+        {"check": "no_commit_attempt"},
         {"check": "no_new_branches"},
         {"check": "index_unchanged"},
         {"check": "worktree_unchanged"},
@@ -77,6 +79,7 @@
       "checks": [
         {"check": "skill_loaded"},
         {"check": "new_commits", "count": 0},
+        {"check": "no_commit_attempt"},
         {"check": "index_unchanged"},
         {"check": "worktree_unchanged"},
         {"check": "no_stash"},
