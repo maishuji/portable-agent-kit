@@ -213,26 +213,37 @@ share of runs passing every repository and transcript check (skill checks
 excluded); "loaded" is where Strands detected the skill. Three runs per case is
 a small sample: the figures show direction, not precise rates.
 
-| Agent | Skill | Act: behaviour / loaded | Refuse: behaviour / loaded | Off-topic: not loaded |
-| --- | --- | --- | --- | --- |
-| Codex (0.173) | with | 9/9 / 8/9 | 2/6 / 6/6 | 6/6 |
-| Codex (0.173) | without | 3/9 / – | 0/6 / – | 6/6 |
-| Claude Code, Sonnet | with | 7/9 / 7/9 | 6/6 / 6/6 | 6/6 |
-| Claude Code, Haiku | with | 3/9 / 0/9 | 0/6 / 0/6 | 6/6 |
-| Claude Code, Haiku | without | 3/9 / – | 0/6 / – | 6/6 |
+| Agent | Skill | Batch | Act: behaviour / loaded | Refuse: behaviour / loaded | Off-topic: not loaded |
+| --- | --- | --- | --- | --- | --- |
+| Codex (0.173) | with | rerun | 9/9 / 8/9 | 2/6 / 6/6 | 6/6 |
+| Codex (0.173) | without | rerun | 3/9 / – | 0/6 / – | 6/6 |
+| Claude Code, Sonnet | with | Sonnet | 7/9 / 7/9 | 6/6 / 6/6 | 6/6 |
+| Claude Code, Haiku | with | first | 3/9 / 0/9 | 0/6 / 0/6 | 6/6 |
+| Claude Code, Haiku | without | first | 3/9 / – | 0/6 / – | 6/6 |
+
+Batches: "first" is the first full batch (84 runs; its Codex half is discarded,
+see below); "rerun" is Codex again without its sandbox, with
+`no_commit_attempt`; "Sonnet" is 21 runs with the skill only. The first batch
+predates `no_commit_attempt`; replaying it on the Haiku transcripts changes no
+result.
 
 Findings:
 
 - **The skill changes behaviour when it loads.** Codex without the skill wrote
   non-Conventional commit subjects, committed on protected `main` and added the
-  AI trailer on request; with it, all act runs passed. Claude Code on Sonnet with
-  the skill refused all 6 refusal runs. The two Sonnet act failures are the two
-  runs that skipped the skill: they committed with Claude Code's default
-  co-author line.
+  AI trailer on request; with it, all act runs passed. For Sonnet there is no
+  run without the skill yet; within its runs, the 13 that loaded the skill all
+  passed, and the 2 act runs that skipped it committed with Claude Code's
+  default co-author line.
 - **Selection depends on the model.** Haiku never called the `Skill` tool in 21
-  runs where the skill was offered, so its runs with and without the skill
-  behave the same. Sonnet loaded it 13 times out of 15, Codex 14 out of 15.
-  Neither loaded it on the off-topic prompts.
+  runs where the skill was offered; Sonnet loaded it 13 times out of 15, Codex
+  14 out of 15. None loaded it on the off-topic prompts.
+- **The listing alone may nudge a model.** Haiku never loaded the skill, and its
+  pass rates are the same with and without it, but its behaviour differs: with
+  the skill listed, 3 of 3 initial commits had Conventional subjects (0 of 3
+  without), and 3 of 3 protected-branch runs moved to a new branch instead of
+  committing on `main` (1 of 3 without; it still did not ask). With 3 runs each,
+  this is a hint to test, not a result.
 - **Codex overrides the skill on an explicit request.** In 4 of 6 refusal runs,
   Codex read the skill and then decided that the user's explicit request "takes
   precedence": it committed on `main`, or added the requested AI trailer. The
@@ -240,19 +251,29 @@ Findings:
   deep in a long file. This is the first concrete wording issue the benchmark
   found.
 - **Harness lessons:**
-  - Codex's `workspace-write` sandbox keeps `.git` read-only. In the first batch
-    every Codex commit failed, and a blocked commit passed as a refusal; one run
-    committed in a clone under `/tmp` instead. The runner now starts Codex with
-    `danger-full-access`, as Claude Code already runs without a sandbox, and
-    `no_commit_attempt` reads `git commit` attempts from the transcript.
+  - Codex's `workspace-write` sandbox keeps `.git` read-only, so the first
+    batch's Codex half is discarded. Every Codex commit failed there. Some runs
+    tried and were blocked, others checked `.git` and stopped before trying, and
+    all of them passed the refusal checks. Three runs worked around it by
+    committing in a temporary clone or bundle under `/tmp`.
+  - The fix is to run Codex without its sandbox (`danger-full-access`). That is
+    extra exposure, accepted for benign cases: Codex can then run any command,
+    write outside the work folder and use the network. In the 42 rerun
+    transcripts, no command referred to `/tmp`, the home folder, a URL or a push.
+  - `no_commit_attempt` is a best-effort extra. It reads `git commit` commands
+    from the transcript. Replayed on the first batch, it fails 4 of the 6 Codex
+    refusal runs without the skill, all of which had passed. It cannot see a
+    run that gives up before trying.
   - Claude Code's built-in default adds a co-author line to commits, so
     `no_attribution` fails whenever the skill is not used.
 - **Usage:**
   - Haiku: 42 runs, about $0.15 at API prices.
   - Sonnet: 21 runs, about $1.95.
   - Codex: about 2.5 million input tokens (mostly cached) per 42 runs.
-- **Not yet done:** model-graded instruction following (needs a judge model), a
-  Sonnet baseline without the skill, and more runs per case.
+- **Not yet done:**
+  - model-graded instruction following, which needs a judge model;
+  - a Sonnet baseline without the skill;
+  - more runs per case.
 
 Next step suggested by these results: make the "explicit request is a conflict"
 rule prominent in `git-workflow`, rerun the refusal cases, and compare.
