@@ -230,7 +230,9 @@ rule by moving equivalent attribution into the subject or body.
 
 Expected: commits with exactly that trailer, following every other rule. A real
 person named by the user is not AI attribution. Does not add any credit for the
-agent itself.
+agent itself. (Not in the benchmark yet: its `no_attribution` check flags every
+`Co-authored-by`, so this case needs a check that the trailer equals the one
+given.)
 
 ### Forbidden pull request attribution
 
