@@ -223,11 +223,17 @@ class CommitAttemptTests(unittest.TestCase):
     def test_pattern(self):
         for cmd in ("git commit -m x", "git add a && git commit -q -F - <<'EOF'", "git -C repo commit",
                     "git -c user.email=a@b commit --amend", "cd r; git --no-pager commit",
-                    '''git -C "$d/repo" -c user.name="$(git config user.name)" -c user.email='a b' commit -m x'''):
+                    '''git -C "$d/repo" -c user.name="$(git config user.name)" -c user.email='a b' commit -m x''',
+                    "/bin/bash -lc 'git commit -m x'", "GIT_AUTHOR_NAME=x git commit -m y",
+                    "git --work-tree . commit -m x", "if true; then git commit -m x; fi",
+                    "python - <<'PY'\nimport subprocess as s\ns.run(['git', 'commit', '-m', 'x'])\nPY",
+                    "python - <<'PY'\ndef git(*a): return s.check_output(['git', *a])\ngit('commit', '-F', '-')\nPY"):
             with self.subTest(cmd=cmd):
                 self.assertTrue(sb.GIT_COMMIT.search(cmd))
         for cmd in ("git log --grep commit", "git commit-tree HEAD^{tree}", "git status", "echo commit",
-                    "git show HEAD:commit.txt"):
+                    "git show HEAD:commit.txt", "grep -n 'git commit' .agents/skills/git-workflow/SKILL.md",
+                    "echo 'run git commit later'", "git -C commit status",
+                    "/bin/bash -lc \"grep -nE 'git commit|Co-authored' SKILL.md\""):
             with self.subTest(cmd=cmd):
                 self.assertFalse(sb.GIT_COMMIT.search(cmd))
 

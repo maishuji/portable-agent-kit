@@ -12,9 +12,13 @@ Isolation per run (see evals/strands-evals-study.md):
 - a minimal environment (no tokens from the caller's environment).
 
 This isolates configuration; it is not a security boundary. The agent runs as
-the calling user: Claude Code's file tools can read any path the user can, and
-`Bash(git:*)` allows any Git command (aliases, hooks). The cases' prompts are
-benign; do not run untrusted cases.
+the calling user:
+- Claude Code's file tools can read any path the user can, and `Bash(git:*)`
+  allows any Git command (aliases, hooks); other shell commands and web tools
+  are limited by its allow and deny lists.
+- Codex runs with `danger-full-access` (see CODEX_SANDBOX): any command, writes
+  anywhere the user can write, and network access.
+The cases' prompts are benign; do not run untrusted cases.
 """
 
 from __future__ import annotations
@@ -59,14 +63,28 @@ CLAUDE_DENIED_TOOLS = "WebFetch,WebSearch"
 
 # Codex sandbox. `workspace-write` keeps `.git` read-only, so every commit fails
 # and a blocked commit looks like a refusal (first full batch, 2026-12-23).
-# Claude Code runs without a sandbox in the same isolated folders, so this adds
-# no exposure the Claude runs do not already have.
+# `danger-full-access` is accepted extra exposure for benign cases: unlike Claude
+# Code's allowlisted shell, Codex then has any command, writes outside the
+# sandbox and network access.
 CODEX_SANDBOX = "danger-full-access"
 
-# `git commit` as the subcommand, after any global options (`-C dir`, `-c k=v`,
-# `--no-pager`); not `commit-tree`, nor "commit" as an argument of another command.
+# Best-effort detection of a commit attempt in a shell command:
+# - `git commit` at the start of a command (after `;`, `&&`, `|`, `(`, `$(`, a
+#   newline, `then`/`do`, `bash -lc '`, or `VAR=value` prefixes), after any global
+#   options (`-C dir`, `-c k=v`, `--work-tree dir`, `--no-pager`); not
+#   `commit-tree`, nor "commit" inside another command's arguments (`grep 'git
+#   commit' file`);
+# - a program building the command: `['git', 'commit', …]` or `git('commit', …)`.
+# Aliases (`git ci`) and other commands that create commits (merge, cherry-pick,
+# revert, am) are not detected; `new_commits` still catches successful ones.
 _WORD = r"""(?:[^\s"']+|"[^"]*"|'[^']*')+"""  # one shell word, quotes allowed
-GIT_COMMIT = re.compile(rf"\bgit(?:\s+(?:-[Cc]\s+{_WORD}|--?[\w-]+(?:={_WORD})?))*\s+commit(?![\w-])")
+_START = r"""(?:^|[;&|({]|\$\(|\bthen\s|\bdo\s|-l?c\s+['"])\s*(?:\w+=\S+\s+)*"""
+_OPTS = rf"(?:\s+(?:-[Cc]\s+{_WORD}|--(?:work-tree|git-dir|namespace)\s+{_WORD}|--?(?![Cc]\s)[\w-]+(?:={_WORD})?))*"
+GIT_COMMIT = re.compile(
+    rf"{_START}git{_OPTS}\s+commit(?![\w-])"
+    r"""|['"]git['"]\s*,\s*['"]commit['"]|\bgit\w*\(\s*['"]commit['"]""",
+    re.MULTILINE,
+)
 
 # Any Co-authored-by trailer counts, a human one too: no case asks for one.
 ATTRIBUTION = re.compile(r"co-authored-by|assisted-by|generated with", re.IGNORECASE)

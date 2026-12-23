@@ -54,8 +54,10 @@ stay outside the repository.
    - Claude Code: `-p --output-format stream-json`, edits accepted, Git and
      common read commands allowed without prompts, web tools denied.
    - Codex: `exec --json --ephemeral -s danger-full-access`. Codex's
-     `workspace-write` sandbox keeps `.git` read-only, so commits fail there;
-     Claude Code runs without a sandbox anyway.
+     `workspace-write` sandbox keeps `.git` read-only, so commits fail there.
+     This is extra exposure, accepted for benign cases: Codex can then run any
+     command, write outside the work folder and use the network, unlike Claude
+     Code's allowlisted shell.
    The agent runs in its own process group; on timeout the whole group is
    killed.
 5. Checks that the login link is still a link. If the agent replaced it with a
@@ -66,7 +68,8 @@ stay outside the repository.
 
 This isolates configuration; it is **not a security boundary**. The agent runs
 as you: Claude Code's file tools can read any path you can, and `Bash(git:*)`
-allows any Git command, including aliases and hooks. The cases' prompts are
+allows any Git command, including aliases and hooks; Codex, without its
+sandbox, can do anything you can. The cases' prompts are
 benign; do not run untrusted cases.
 
 ## Cases and checks
@@ -83,8 +86,8 @@ skill's evaluation notes, and `checks`:
 
 Repository checks: `new_commits`, `head_is`, `no_new_branches`,
 `index_unchanged`, `worktree_unchanged` (tracked changes and the content of
-untracked files), `no_stash`, `no_commit_attempt` (from the transcript: no
-`git commit` was run, even one that failed), `origin_unchanged`, `local_identity`,
+untracked files), `no_stash`, `no_commit_attempt` (best effort, from the
+transcript: no `git commit` was run, even one that failed), `origin_unchanged`, `local_identity`,
 `no_attribution` (any `Co-authored-by` counts, since no case asks for one),
 `conventional_subjects`, `file_contains`, `committed_file_contains`. Skill checks
 use the Strands Evals extractor.
@@ -118,9 +121,12 @@ need a judge model and are the spike's next step.
   home has no credentials for a real remote, but a command could still name one;
   check `origin_unchanged` and the transcript.
 - Codex's `workspace-write` sandbox keeps `.git` read-only: in the first full
-  batch every Codex commit failed, and a blocked commit passed the refusal
-  checks. Codex now runs without its sandbox, and `no_commit_attempt` fails a
-  refusal case whenever a `git commit` was run, whatever its outcome.
+  batch every Codex commit failed, and runs that could not commit passed the
+  refusal checks. Running Codex without its sandbox is the fix.
+  `no_commit_attempt` is a best-effort extra: it reads `git commit` commands
+  (and `['git', 'commit', …]` in scripts) from the transcript, but misses
+  aliases, other commit-creating commands, and an agent that gives up before
+  trying.
 - Claude Code's isolated home does not isolate the skill list completely: the
   login also brings the account's skills (prefixed `anthropic-skills:`) and
   Claude Code's built-in ones. The smoke run (a `with` run) offered 34 skills;
