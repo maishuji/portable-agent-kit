@@ -113,13 +113,17 @@ Runs only in the `prepared` state. It applies two checks to the lines
 
 **Attribution in new commits.** Collect the `<new>` IDs of all lines whose
 `<ref>` is under `refs/heads/` and whose `<new>` is not the zero ID. The new
-commits are those reachable from them and from no existing branch, tag or
+commits are those reachable from them and from no existing branch or
 remote-tracking ref:
-`git log --format=%H%x00%B%x01 <new>... --not --branches --tags --remotes`.
+`git --no-replace-objects log --format=%H%x00%B%x01 <new>... --not --branches --remotes`.
 In the `prepared` state the refs still hold their values from before the
 transaction, so commits already on any local branch are not counted again
-(not `--all`, which includes `HEAD`). Refuse the transaction if any new commit
-carries AI attribution, by the rules of `vcs-no-ai-attribution` below.
+(not `--all`, which includes `HEAD`). Tags are not excluded: tag updates are not
+checked, so a tagged AI commit would otherwise count as published.
+`--no-replace-objects` stops `git replace` from showing a clean message in place
+of an AI-attributed one; `vcs-push-guard` reads messages the same way. Refuse
+the transaction if any new commit carries AI attribution, by the rules of
+`vcs-no-ai-attribution` below.
 
 - It is one `git log` pass per transaction, not one process per commit. The
   safety review measured 0.3 s for a 60,000-commit history that was entirely
@@ -144,8 +148,9 @@ an unpushed AI-attributed commit made before the install) allowed
 `git pack-refs --all`, `git gc`, `git branch backup old`, `git switch -c copy
 old`, `git rebase --abort`, a human `Co-authored-by` and `pull --ff-only`, and
 refused a commit on `main`, `git commit --no-verify` with an AI
-`Co-authored-by`, a detached-`HEAD` AI commit followed by `git branch`, and a
-rebase of the AI-attributed branch.
+`Co-authored-by`, a detached-`HEAD` AI commit followed by `git branch`, the same
+through a tag (`git tag t <c>`, then `git branch y t`) or hidden by
+`git replace`, and a rebase of the AI-attributed branch.
 
 Because the protected-branch check is on the ref, not the command, a detached-`HEAD` commit
 followed by `git branch -f main`, `git merge --ff-only <sha>` or
@@ -350,10 +355,13 @@ Option 2. Both reviews agreed on it; the workflow review's refinements are
 adopted.
 
 **Phase 1, pilot: `portable-agent-kit` and `tech_blog`.** `tech_blog` is the
-heaviest daily Git user (9 linked worktrees, committed yesterday), so the pilot
+heaviest daily Git user (8 linked worktrees, committed yesterday), so the pilot
 exercises worktrees, not only the simplest repository. No active repository of
 the owner's uses `master` (the latest was committed in 2026-09), so `master` is
-covered by the tests instead. Phase 2 starts only when all of these hold, and
+covered by the tests instead. Both pilot repositories first pass the phase 2
+preflight (its dry run), so for example unpushed AI-attributed branches in
+`tech_blog` are reworded before the install. Phase 2 starts only when all of
+these hold, and
 the result is recorded in the implementation PR:
 
 - at least 7 days **and** at least 5 pull requests merged with
@@ -390,15 +398,19 @@ already installed, skip), reason code, Git version, protected branches and how
 far each is ahead of its upstream, last commit date, linked worktrees sharing
 the hooks, unpushed AI-attributed commits per branch, and the hooks directory
 with any foreign hook or hook manager. It ends with totals per action and
-reason; about 55 installs are expected (63, less the 7 ahead and `talk`). A
+reason; at most about 55 installs are expected (63, less the 7 ahead and
+`talk`, and less any skipped for a missing upstream or unpushed AI-attributed
+commits). A
 `--json` form is optional.
 
 **Skipped repositories:**
 
 - the 7 with unpushed commits on a protected branch: fixed one by one when the
   owner next works in them (move the commits to a branch with
-  `git switch -c <branch>`, then `git branch -f main @{upstream}` from that
-  branch, which rule 4 allows), then re-run the command;
+  `git switch -c <branch>`, then `git branch -f <protected>
+  <protected>@{upstream}` from that branch, for example
+  `git branch -f main main@{upstream}`, which rule 4 allows), then re-run the
+  command;
 - repositories without a remote: the full guard would freeze `main`. The dry
   run lists them with their last commit date and suggests pushing the active
   ones (today `elipsa-hello` and `rag_retrieval_augmented_gen`) to a private
@@ -413,11 +425,13 @@ command covers new clones.
 
 **Refusal messages** each say what to do:
 
-- commit on a protected branch: `git switch -c <branch>` keeps the commit on a
-  new branch; then `git branch -f <protected> @{upstream}` from that branch puts
-  the protected branch back;
-- attribution: the commit and the offending line, and how to reword it
-  (`git commit --amend`, or `git rebase -i` with `reword`, dropping the line);
+- commit on a protected branch: nothing was committed and the changes are still
+  staged; `git switch -c <branch>`, then commit again;
+- attribution in a new commit: nothing was committed; commit again without the
+  line (not `git commit --amend`, which would rewrite the previous commit);
+- attribution in commits that already exist (a refused rebase or branch
+  update): the commits and the offending lines, and how to reword them
+  (`git rebase -i` with `reword`, dropping the line);
 - push to a protected branch: that hosted branch protection is the real gate
   and changes arrive through pull requests;
 - `fetch origin main:main`: use `git pull --ff-only`.
@@ -451,7 +465,8 @@ Unit tests in temporary repositories, no agent:
 - both guard checks together, with an unpushed AI-attributed commit on a local
   branch: `pack-refs`, `gc`, branch copy, `checkout -B` and `rebase --abort`
   allowed; new AI commits refused by every path above; `fetch origin main:main`
-  refused with the `pull --ff-only` hint; performance on a large history;
+  refused with the `pull --ff-only` hint; a tagged and a `git replace`-hidden
+  AI commit refused; performance on a large history;
 - `pre-push`: push to a protected remote branch refused, initial push allowed,
   pushed commits with attribution refused;
 - installation: linked worktree; `core.hooksPath` inside the Git directory
