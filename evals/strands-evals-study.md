@@ -174,6 +174,24 @@ Goal: prove or disprove the assumptions that decide adoption, on one skill.
    Git checks passed, instruction-following score, spread over the three runs,
    tokens and time), and a go or no-go recorded in this file.
 
+### Spike progress
+
+- **2026-12-23, single runs (step 4, first three items):** one isolated run per
+  agent, with `git-workflow` linked into a throwaway repository.
+  - `codex exec --json` (codex-cli 0.173.0): Codex read the `SKILL.md` with
+    `cat`; the events use the known `command_execution` form, and Strands
+    detected `git-workflow` as loaded, with its body. No adapter is needed.
+    About 48,000 input tokens (28,000 cached).
+  - `claude -p` stream-json (Claude Code 2.1.355, Haiku): Claude used its `Skill`
+    tool; Strands detected the load with its body. It also read the offered-skill
+    list from the `init` event, names only, without descriptions. About $0.007
+    at API prices.
+  - Lessons for the runner: the isolated home must not be under `/tmp` (Codex
+    refuses to start its sandbox there), and Claude Code denied 4 compound
+    read-only shell commands, so its shell rules must cover each part.
+- **Runner:** [evals/bench](bench/README.md), 7 cases for `git-workflow`
+  (3 act, 2 refuse, 2 off-topic), checks without model calls. Not run in full yet.
+
 If the spike says go, benchmark phase 1 uses Strands Evals for grading, and phase
 2 widens it to the most installed skills and to description changes.
 
