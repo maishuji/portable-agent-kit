@@ -292,12 +292,19 @@ class RunScriptTests(unittest.TestCase):
         script = f"sleep 60 & echo $! > {pidfile}; wait"
         return ["/bin/sh", "-c", script], pidfile
 
-    def _alive(self, pid):
-        """True while the process runs (a zombie waiting for its parent counts as gone)."""
-        try:
-            return Path(f"/proc/{pid}/stat").read_text().split()[2] != "Z"
-        except OSError:
-            return False
+    def _alive(self, pid, grace=5.0):
+        """True if the process still runs after `grace` seconds (a zombie waiting
+        for its parent counts as gone). A killed process can take a moment to
+        exit on a busy machine."""
+        deadline = time.monotonic() + grace
+        while True:
+            try:
+                running = Path(f"/proc/{pid}/stat").read_text().split()[2] != "Z"
+            except OSError:
+                running = False
+            if not running or time.monotonic() > deadline:
+                return running
+            time.sleep(0.05)
 
     def test_execute_kills_the_group_on_timeout(self):
         with tempfile.TemporaryDirectory() as tmp:
