@@ -368,9 +368,9 @@ Validation: list the checks actually run and their results or limitations.
 - Mark breaking changes with `!` before the colon and a `BREAKING CHANGE:`
   footer explaining migration. Add issue references only when known.
 - Never add AI or tool attribution (a `Co-authored-by` or `Assisted-by` naming
-  an AI, or an equivalent credit) anywhere in the message. Do not add sign-off trailers
-  automatically. Issue references and breaking-change footers are not assistant
-  attribution and remain allowed.
+  an AI, or an equivalent credit) anywhere in the message. Do not add sign-off
+  trailers automatically. Issue references and breaking-change footers are not
+  assistant attribution and remain allowed.
 - The same rule applies to pull requests: never add "Generated with", "Created
   by", co-author lines, assistant badges, or equivalent AI/tool credits to a PR
   title, description, or review comment.
@@ -465,9 +465,10 @@ command and assume it preserves the preview. Verify the exact passed message
 before execution and the stored message afterward. Respect hooks and signing
 requirements; do not use `--no-verify` or disable signing to get a commit through.
 Before the first commit, inspect the commit-message hooks that will run
-(`prepare-commit-msg` and `commit-msg` under `git config core.hooksPath`, or
-`.git/hooks`). If one adds or requires AI attribution, do not commit and do not
-bypass the hook: refuse and report the conflict.
+(`prepare-commit-msg` and `commit-msg` in `git rev-parse --git-path hooks`, which
+honours `core.hooksPath` and linked worktrees; follow a hook manager's
+delegation when it has one). If one adds or requires AI attribution, do not
+commit and do not bypass the hook: refuse and report the conflict.
 
 Verify the actual commit, not just the command's exit status:
 
