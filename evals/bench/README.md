@@ -122,3 +122,7 @@ need a judge model and are the spike's next step.
   `git-workflow` came from the repository copy. Selection is therefore measured
   against a realistic, crowded list. `skill_offered_as_set_up` fails a
   `without` run if the account ever offers the skill under test itself.
+- The login link is shared with your own sessions. `login_link_intact` catches
+  a token refresh that replaces the link, not one written through it while your
+  own Claude Code or Codex session refreshes too; avoid using the same agent
+  during a batch.

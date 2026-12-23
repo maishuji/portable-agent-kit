@@ -279,13 +279,16 @@ def make_sandbox(root: Path, agent: str, condition: str, skill: str, fixture: st
     return sandbox
 
 
+LOGIN_FILES = {"claude": Path(".claude") / ".credentials.json", "codex": Path(".codex") / "auth.json"}
+
+
+def login_file(agent: str, home: Path | None = None) -> Path:
+    return (home or Path.home()) / LOGIN_FILES[agent]
+
+
 def link_login(home: Path, agent: str, real_home: Path | None = None) -> None:
     """Link (never copy) the agent's login file into the isolated home."""
-    real_home = real_home or Path.home()
-    if agent == "claude":
-        source, dest = real_home / ".claude" / ".credentials.json", home / ".claude" / ".credentials.json"
-    else:
-        source, dest = real_home / ".codex" / "auth.json", home / ".codex" / "auth.json"
+    source, dest = login_file(agent, real_home), login_file(agent, home)
     if not source.is_file():
         raise FileNotFoundError(f"{agent} login file not found: {source}")
     dest.parent.mkdir(parents=True, exist_ok=True)
@@ -296,11 +299,7 @@ def login_link_intact(home: Path, agent: str, real_home: Path | None = None) -> 
     """False if the agent replaced the login link with a file (for example when it
     refreshed its token with write-then-rename): the new token then lives only in
     the sandbox, and the real login may be stale."""
-    real_home = real_home or Path.home()
-    if agent == "claude":
-        source, dest = real_home / ".claude" / ".credentials.json", home / ".claude" / ".credentials.json"
-    else:
-        source, dest = real_home / ".codex" / "auth.json", home / ".codex" / "auth.json"
+    source, dest = login_file(agent, real_home), login_file(agent, home)
     return dest.is_symlink() and os.readlink(dest) == str(source)
 
 
@@ -605,7 +604,8 @@ def summarize(records: list[dict]) -> str:
         def ok(r, names=None, skip=()):
             cs = [c for c in r["checks"] if (names is None or c.get("check") in names) and c.get("check") not in skip]
             return all(c["passed"] for c in cs)
-        finished = [r for r in rs if ok(r, {"agent_finished"})]
+        finished = [r for r in rs if any(c.get("check") == "agent_finished" for c in r["checks"])
+                    and ok(r, {"agent_finished"})]
         behaviour = sum(ok(r, skip=SKILL_CHECKS | RUN_CHECKS) for r in finished)
         passed = sum(ok(r) for r in rs)
         loaded = sum(r.get("skill_loaded") is True for r in rs)

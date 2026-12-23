@@ -4,6 +4,7 @@ import importlib.util
 import json
 import sys
 import tempfile
+import time
 import unittest
 import unittest.mock
 from pathlib import Path
@@ -254,6 +255,43 @@ class RunScriptTests(unittest.TestCase):
         args.case = ["nope"]
         with self.assertRaises(SystemExit):
             bench_run.plan(args, suite)
+
+    def _hang(self, tmp):
+        pidfile = Path(tmp) / "child.pid"
+        script = f"sleep 60 & echo $! > {pidfile}; wait"
+        return ["/bin/sh", "-c", script], pidfile
+
+    def _alive(self, pid):
+        """True while the process runs (a zombie waiting for its parent counts as gone)."""
+        try:
+            return Path(f"/proc/{pid}/stat").read_text().split()[2] != "Z"
+        except OSError:
+            return False
+
+    def test_execute_kills_the_group_on_timeout(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            cmd, pidfile = self._hang(tmp)
+            with open("/dev/null", "w") as null:
+                self.assertEqual(bench_run.execute(cmd, Path(tmp), {"PATH": "/usr/bin:/bin"}, null, null, 1), "timeout")
+            self.assertFalse(self._alive(int(pidfile.read_text())))
+
+    def test_execute_kills_the_group_on_interrupt(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            cmd, pidfile = self._hang(tmp)
+            real_wait = bench_run.subprocess.Popen.wait
+            calls = []
+
+            def wait(proc, timeout=None):
+                if not calls:  # the first wait is interrupted, as by Ctrl-C
+                    calls.append(1)
+                    time.sleep(0.5)  # let the shell start its child
+                    raise KeyboardInterrupt
+                return real_wait(proc, timeout=timeout)
+
+            with unittest.mock.patch.object(bench_run.subprocess.Popen, "wait", wait), \
+                    open("/dev/null", "w") as null, self.assertRaises(KeyboardInterrupt):
+                bench_run.execute(cmd, Path(tmp), {"PATH": "/usr/bin:/bin"}, null, null, 60)
+            self.assertFalse(self._alive(int(pidfile.read_text())))
 
     def test_skill_loaded_ignores_errored_checks(self):
         C = sb.CheckResult

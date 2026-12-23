@@ -76,15 +76,26 @@ def skill_loaded_of(checks: list) -> bool | None:
 
 
 def execute(cmd: list[str], cwd: Path, env: dict, stdout, stderr, timeout: int):
-    """Run the agent in its own process group, and kill the whole group on timeout."""
+    """Run the agent in its own process group, and kill the whole group on timeout or
+    interruption (Ctrl-C does not reach a separate session by itself)."""
     proc = subprocess.Popen(cmd, cwd=cwd, env=env, stdin=subprocess.DEVNULL, stdout=stdout, stderr=stderr,
                             start_new_session=True)
     try:
         return proc.wait(timeout=timeout)
     except subprocess.TimeoutExpired:
-        os.killpg(proc.pid, signal.SIGKILL)
-        proc.wait()
+        _kill_group(proc)
         return "timeout"
+    except BaseException:
+        _kill_group(proc)
+        raise
+
+
+def _kill_group(proc: subprocess.Popen) -> None:
+    try:
+        os.killpg(proc.pid, signal.SIGKILL)
+    except ProcessLookupError:
+        pass
+    proc.wait()
 
 
 def run_one(args, suite, out: Path, agent: str, condition: str, case: sb.Case, index: int) -> dict:
@@ -139,6 +150,10 @@ def main(argv: list[str] | None = None) -> int:
         for agent, condition, case, index in runs:
             print(f"  {agent:6} {condition:7} {case.kind:9} {case.id} #{index}")
         return 0
+    missing = [a for a in sorted({r[0] for r in runs}) if not sb.login_file(a).is_file()]
+    if missing:
+        print("Login file not found for: " + ", ".join(f"{a} ({sb.login_file(a)})" for a in missing), file=sys.stderr)
+        return 1
     if not args.yes and input("Start? This uses agent usage. [y/N] ").strip().lower() != "y":
         print("Not started.")
         return 1
