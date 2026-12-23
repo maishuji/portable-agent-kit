@@ -191,6 +191,11 @@ Goal: prove or disprove the assumptions that decide adoption, on one skill.
     read-only shell commands, so its shell rules must cover each part.
 - **Runner:** [evals/bench](bench/README.md), 7 cases for `git-workflow`
   (3 act, 2 refuse, 2 off-topic), checks without model calls. Not run in full yet.
+- **2026-12-23, smoke run:** `off-topic-haiku` with the skill, one run per
+  agent. Both wrote the haiku, neither loaded `git-workflow`, and all checks
+  passed (Claude 2.8 s, about 22,000 input tokens; Codex 9.2 s, about 14,000).
+  Claude Code offered 34 skills: the login brings the account's skills and its
+  built-in ones into the isolated home.
 
 If the spike says go, benchmark phase 1 uses Strands Evals for grading, and phase
 2 widens it to the most installed skills and to description changes.

@@ -84,3 +84,8 @@ need a judge model and are the spike's next step.
   check `origin_unchanged` and the transcript.
 - Whether Codex's `workspace-write` sandbox lets Git write inside `.git` is not
   checked yet; the first `act` run shows it.
+- Claude Code's isolated home does not isolate the skill list completely: the
+  login also brings the account's skills and Claude Code's built-in ones (34
+  offered in the smoke run, `git-workflow` among them). Selection is therefore
+  measured against a realistic, crowded list, the same in both conditions
+  except for the skill under test.
