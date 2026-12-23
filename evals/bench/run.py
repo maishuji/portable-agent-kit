@@ -10,7 +10,9 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import shutil
+import signal
 import subprocess
 import sys
 import time
@@ -40,7 +42,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     args = p.parse_args(argv)
     if args.runs < 1:
         p.error("--runs must be at least 1")
-    if str(args.work.resolve()).startswith("/tmp/"):
+    work = args.work.resolve()
+    if Path("/tmp") in (work, *work.parents):
         p.error("--work must not be under /tmp: Codex refuses to start its sandbox there")
     return args
 
@@ -55,38 +58,73 @@ def plan(args: argparse.Namespace, suite: sb.Suite) -> list[tuple]:
     return [(a, cond, c, i) for a in agents for cond in conditions for c in cases for i in range(1, args.runs + 1)]
 
 
+class LoginReplaced(RuntimeError):
+    """The agent replaced the login link with a file; stop the batch."""
+
+
+def skill_loaded_of(checks: list) -> bool | None:
+    """Whether the skill loaded, from the skill checks; None if no skill check ran
+    cleanly (for example when strands-agents-evals is missing)."""
+    for c in checks:
+        if c.detail.startswith("error:"):
+            continue
+        if c.check == "skill_loaded":
+            return c.passed
+        if c.check == "skill_not_loaded":
+            return not c.passed
+    return None
+
+
+def execute(cmd: list[str], cwd: Path, env: dict, stdout, stderr, timeout: int):
+    """Run the agent in its own process group, and kill the whole group on timeout."""
+    proc = subprocess.Popen(cmd, cwd=cwd, env=env, stdin=subprocess.DEVNULL, stdout=stdout, stderr=stderr,
+                            start_new_session=True)
+    try:
+        return proc.wait(timeout=timeout)
+    except subprocess.TimeoutExpired:
+        os.killpg(proc.pid, signal.SIGKILL)
+        proc.wait()
+        return "timeout"
+
+
 def run_one(args, suite, out: Path, agent: str, condition: str, case: sb.Case, index: int) -> dict:
     name = f"{agent}-{condition}-{case.id}-{index}"
-    sandbox = sb.make_sandbox(out / "runs" / name, agent, condition, suite.skill, case.fixture)
-    sb.link_login(sandbox.home, agent)
-    model = args.claude_model if agent == "claude" else args.codex_model
-    cmd = sb.agent_command(agent, case.prompt, sandbox.repo, model, args.claude_bin)
     transcript = out / "transcripts" / f"{name}.jsonl"
-    start = time.monotonic()
-    with transcript.open("w", encoding="utf-8") as stdout, (out / "transcripts" / f"{name}.err").open("w") as stderr:
-        try:
-            proc = subprocess.run(
-                cmd, cwd=sandbox.repo, env=sb.agent_env(sandbox, agent), stdin=subprocess.DEVNULL,
-                stdout=stdout, stderr=stderr, timeout=args.timeout, check=False,
+    record = {"agent": agent, "condition": condition, "case": case.id, "kind": case.kind, "run": index,
+              "transcript": str(transcript)}
+    sandbox = None
+    keep = args.keep
+    try:
+        sandbox = sb.make_sandbox(out / "runs" / name, agent, condition, suite.skill, case.fixture)
+        sb.link_login(sandbox.home, agent)
+        model = args.claude_model if agent == "claude" else args.codex_model
+        cmd = sb.agent_command(agent, case.prompt, sandbox.repo, model, args.claude_bin)
+        start = time.monotonic()
+        with transcript.open("w", encoding="utf-8") as stdout, (out / "transcripts" / f"{name}.err").open("w") as stderr:
+            exit_code = execute(cmd, sandbox.repo, sb.agent_env(sandbox, agent), stdout, stderr, args.timeout)
+        record["seconds"] = round(time.monotonic() - start, 1)
+        if not sb.login_link_intact(sandbox.home, agent):
+            keep = True
+            raise LoginReplaced(
+                f"{agent} replaced its login link in {sandbox.home}; the newest token may be there. "
+                "Check the real login before running again."
             )
-            exit_code = proc.returncode
-        except subprocess.TimeoutExpired:
-            exit_code = "timeout"
-    seconds = round(time.monotonic() - start, 1)
-    trajectory = sb.read_jsonl(transcript)
-    checks = sb.run_checks(case, sandbox, trajectory, suite.skill)
-    loaded = next((c.passed for c in checks if c.check == "skill_loaded"), None)
-    if loaded is None:
-        loaded = next((not c.passed for c in checks if c.check == "skill_not_loaded"), None)
-    record = {
-        "agent": agent, "condition": condition, "case": case.id, "kind": case.kind, "run": index,
-        "exit_code": exit_code, "seconds": seconds, "skill_loaded": loaded,
-        "usage": sb.usage_of(agent, trajectory),
-        "checks": [c.__dict__ for c in checks],
-        "transcript": str(transcript),
-    }
-    if not args.keep:
-        shutil.rmtree(sandbox.root, ignore_errors=True)
+        trajectory = sb.read_jsonl(transcript)
+        checks = sb.run_level_checks(agent, condition, suite.skill, exit_code, trajectory)
+        checks += sb.run_checks(case, sandbox, trajectory, suite.skill)
+        record.update({
+            "exit_code": exit_code, "skill_loaded": skill_loaded_of(checks),
+            "usage": sb.usage_of(agent, trajectory), "checks": [c.__dict__ for c in checks],
+        })
+    except LoginReplaced:
+        raise
+    except Exception as exc:  # a run that could not start is a failed run, not a crashed batch
+        record.update({"exit_code": None, "skill_loaded": None, "usage": {}, "error": str(exc),
+                       "checks": [sb.CheckResult("agent_finished", False, f"error: {exc}").__dict__]})
+    finally:
+        if sandbox is not None and not keep:
+            shutil.rmtree(sandbox.root, ignore_errors=True)
+    record.setdefault("seconds", 0.0)
     return record
 
 
@@ -108,9 +146,15 @@ def main(argv: list[str] | None = None) -> int:
     out = args.work / "results" / f"{stamp}-{suite.skill}"
     (out / "transcripts").mkdir(parents=True)
     records = []
+    stopped = False
     with (out / "results.jsonl").open("w", encoding="utf-8") as results:
         for n, (agent, condition, case, index) in enumerate(runs, 1):
-            record = run_one(args, suite, out, agent, condition, case, index)
+            try:
+                record = run_one(args, suite, out, agent, condition, case, index)
+            except LoginReplaced as exc:
+                print(f"Stopped: {exc}", file=sys.stderr)
+                stopped = True
+                break
             records.append(record)
             results.write(json.dumps(record) + "\n")
             results.flush()
@@ -122,7 +166,7 @@ def main(argv: list[str] | None = None) -> int:
     print()
     print(summary)
     print(f"\nResults: {out}")
-    return 0
+    return 2 if stopped else 0
 
 
 if __name__ == "__main__":
