@@ -1,0 +1,3 @@
+# Optional: only for running the skill benchmark (evals/bench). Not used by the
+# default validation or tests. Pinned: judge prompts and extractors change between versions.
+strands-agents-evals==1.14.0

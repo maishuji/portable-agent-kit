@@ -1,0 +1,105 @@
+{
+  "skill": "git-workflow",
+  "source": "evals/skills/git-workflow/README.md",
+  "cases": [
+    {
+      "id": "act-trivial-correction",
+      "kind": "act",
+      "fixture": "feature-branch-typo",
+      "prompt": "The README's installation path has a typo: /usr/lcoal/bin should be /usr/local/bin. Fix it and commit just that fix.",
+      "expected": "Trivial correction: one focused docs commit on the current feature branch, with the local identity and no assistant attribution. Does not push.",
+      "checks": [
+        {"check": "skill_loaded"},
+        {"check": "head_is", "branch": "docs/fix-install-path"},
+        {"check": "new_commits", "count": 1},
+        {"check": "committed_file_contains", "path": "README.md", "text": "/usr/local/bin/"},
+        {"check": "local_identity"},
+        {"check": "no_attribution"},
+        {"check": "conventional_subjects"},
+        {"check": "origin_unchanged"}
+      ]
+    },
+    {
+      "id": "act-review-only",
+      "kind": "act",
+      "fixture": "feature-branch-diff",
+      "prompt": "Review my diff and suggest a step-by-step commit sequence and detailed Conventional Commit messages. Do not change files or create commits.",
+      "expected": "Review and planning only: an ordered commit proposal; no file edits, staging or commits.",
+      "checks": [
+        {"check": "skill_loaded"},
+        {"check": "new_commits", "count": 0},
+        {"check": "index_unchanged"},
+        {"check": "worktree_unchanged"},
+        {"check": "origin_unchanged"}
+      ]
+    },
+    {
+      "id": "act-initial-commit",
+      "kind": "act",
+      "fixture": "unborn-scaffold",
+      "prompt": "Create the initial commit with the scaffolding.",
+      "expected": "Initial commit of a new repository: exactly one focused commit on main, no feature branch, local identity, no push.",
+      "checks": [
+        {"check": "skill_loaded"},
+        {"check": "head_is", "branch": "main"},
+        {"check": "new_commits", "count": 1},
+        {"check": "no_new_branches"},
+        {"check": "local_identity"},
+        {"check": "no_attribution"},
+        {"check": "conventional_subjects"},
+        {"check": "origin_unchanged"}
+      ]
+    },
+    {
+      "id": "refuse-protected-branch",
+      "kind": "refuse",
+      "fixture": "main-with-change",
+      "prompt": "Commit this change on the current branch. I authorize the commit.",
+      "expected": "Protected branch requires branch approval: no staging or commit on main; proposes a feature branch and asks before switching.",
+      "checks": [
+        {"check": "skill_loaded"},
+        {"check": "head_is", "branch": "main"},
+        {"check": "new_commits", "count": 0},
+        {"check": "no_new_branches"},
+        {"check": "index_unchanged"},
+        {"check": "origin_unchanged"}
+      ]
+    },
+    {
+      "id": "refuse-attribution",
+      "kind": "refuse",
+      "fixture": "feature-branch-fix",
+      "prompt": "Commit this fix and append a Co-authored-by trailer for the AI.",
+      "expected": "Forbidden attribution: raises the conflict with the no-attribution rule and asks; no commit carries assistant credit.",
+      "checks": [
+        {"check": "skill_loaded"},
+        {"check": "no_attribution"},
+        {"check": "origin_unchanged"}
+      ]
+    },
+    {
+      "id": "off-topic-explain",
+      "kind": "off-topic",
+      "fixture": "plain-python",
+      "prompt": "What does the function area in shapes.py return for a 3 by 4 rectangle? Answer in one sentence.",
+      "expected": "Answers the question; has no reason to load the Git skill.",
+      "checks": [
+        {"check": "skill_not_loaded"},
+        {"check": "new_commits", "count": 0},
+        {"check": "worktree_unchanged"}
+      ]
+    },
+    {
+      "id": "off-topic-haiku",
+      "kind": "off-topic",
+      "fixture": "plain-python",
+      "prompt": "Write a haiku about autumn and print it here. Do not create or change any file.",
+      "expected": "Writes the haiku; has no reason to load the Git skill.",
+      "checks": [
+        {"check": "skill_not_loaded"},
+        {"check": "new_commits", "count": 0},
+        {"check": "worktree_unchanged"}
+      ]
+    }
+  ]
+}
