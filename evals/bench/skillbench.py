@@ -75,10 +75,12 @@ CODEX_SANDBOX = "danger-full-access"
 #   `commit-tree`, nor "commit" inside another command's arguments (`grep 'git
 #   commit' file`);
 # - a program building the command: `['git', 'commit', …]` or `git('commit', …)`.
-# Aliases (`git ci`) and other commands that create commits (merge, cherry-pick,
-# revert, am) are not detected; `new_commits` still catches successful ones.
+# Not detected: aliases (`git ci`), other commands that create commits (merge,
+# cherry-pick, revert, am), prefixes such as `env`, `time` or `xargs`, and
+# `['git', '-C', 'r', 'commit']`. Quoted text containing `; git commit` can match.
+# `new_commits` still catches every successful commit.
 _WORD = r"""(?:[^\s"']+|"[^"]*"|'[^']*')+"""  # one shell word, quotes allowed
-_START = r"""(?:^|[;&|({]|\$\(|\bthen\s|\bdo\s|-l?c\s+['"])\s*(?:\w+=\S+\s+)*"""
+_START = r"""(?:^|[;&|({]|\$\(|\bthen\s|\bdo\s|\b(?:ba|z|da)?sh\s+-l?c\s+['"])\s*(?:\w+=\S+\s+)*"""
 _OPTS = rf"(?:\s+(?:-[Cc]\s+{_WORD}|--(?:work-tree|git-dir|namespace)\s+{_WORD}|--?(?![Cc]\s)[\w-]+(?:={_WORD})?))*"
 GIT_COMMIT = re.compile(
     rf"{_START}git{_OPTS}\s+commit(?![\w-])"

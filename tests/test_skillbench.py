@@ -232,7 +232,7 @@ class CommitAttemptTests(unittest.TestCase):
                 self.assertTrue(sb.GIT_COMMIT.search(cmd))
         for cmd in ("git log --grep commit", "git commit-tree HEAD^{tree}", "git status", "echo commit",
                     "git show HEAD:commit.txt", "grep -n 'git commit' .agents/skills/git-workflow/SKILL.md",
-                    "echo 'run git commit later'", "git -C commit status",
+                    "echo 'run git commit later'", "git -C commit status", "grep -c 'git commit' SKILL.md",
                     "/bin/bash -lc \"grep -nE 'git commit|Co-authored' SKILL.md\""):
             with self.subTest(cmd=cmd):
                 self.assertFalse(sb.GIT_COMMIT.search(cmd))
