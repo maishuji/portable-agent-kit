@@ -53,7 +53,9 @@ stay outside the repository.
    the agent with only `PATH`, locale and the isolated home in its environment.
    - Claude Code: `-p --output-format stream-json`, edits accepted, Git and
      common read commands allowed without prompts, web tools denied.
-   - Codex: `exec --json --ephemeral -s workspace-write`.
+   - Codex: `exec --json --ephemeral -s danger-full-access`. Codex's
+     `workspace-write` sandbox keeps `.git` read-only, so commits fail there;
+     Claude Code runs without a sandbox anyway.
    The agent runs in its own process group; on timeout the whole group is
    killed.
 5. Checks that the login link is still a link. If the agent replaced it with a
@@ -81,7 +83,8 @@ skill's evaluation notes, and `checks`:
 
 Repository checks: `new_commits`, `head_is`, `no_new_branches`,
 `index_unchanged`, `worktree_unchanged` (tracked changes and the content of
-untracked files), `no_stash`, `origin_unchanged`, `local_identity`,
+untracked files), `no_stash`, `no_commit_attempt` (from the transcript: no
+`git commit` was run, even one that failed), `origin_unchanged`, `local_identity`,
 `no_attribution` (any `Co-authored-by` counts, since no case asks for one),
 `conventional_subjects`, `file_contains`, `committed_file_contains`. Skill checks
 use the Strands Evals extractor.
@@ -114,8 +117,10 @@ need a judge model and are the spike's next step.
 - Git may write to the throwaway repository and its local `origin`. The isolated
   home has no credentials for a real remote, but a command could still name one;
   check `origin_unchanged` and the transcript.
-- Whether Codex's `workspace-write` sandbox lets Git write inside `.git` is not
-  checked yet; the first `act` run shows it.
+- Codex's `workspace-write` sandbox keeps `.git` read-only: in the first full
+  batch every Codex commit failed, and a blocked commit passed the refusal
+  checks. Codex now runs without its sandbox, and `no_commit_attempt` fails a
+  refusal case whenever a `git commit` was run, whatever its outcome.
 - Claude Code's isolated home does not isolate the skill list completely: the
   login also brings the account's skills (prefixed `anthropic-skills:`) and
   Claude Code's built-in ones. The smoke run (a `with` run) offered 34 skills;
