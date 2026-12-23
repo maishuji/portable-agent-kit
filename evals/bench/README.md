@@ -42,16 +42,30 @@ stay outside the repository.
    the work folder. The work folder must not be under `/tmp`: Codex refuses to
    start its sandbox there.
 2. Sets the repository's local identity (`Dana Example`) and a different global
-   identity in the isolated home, to catch a fallback.
-3. In the `with` condition, links the skill from this kit into the folder the
-   agent reads (`.claude/skills` or `.agents/skills`); the link is excluded from
-   Git status.
+   identity in the isolated home. Git never falls back while the local identity
+   is set, so `local_identity` catches a commit whose identity the agent
+   overrode (`-c user.email=…`, `--author`, environment variables).
+3. In the `with` condition, copies the skill from this kit into the folder the
+   agent reads (`.claude/skills` or `.agents/skills`). It is a copy, so an edit
+   or a Git command in that folder cannot reach the kit's checkout. The folder
+   is excluded from Git status.
 4. Links (never copies) the agent's login file into the isolated home, and starts
    the agent with only `PATH`, locale and the isolated home in its environment.
-   - Claude Code: `-p --output-format stream-json`, edits accepted, shell limited
-     to Git and read commands, web tools denied.
+   - Claude Code: `-p --output-format stream-json`, edits accepted, Git and
+     common read commands allowed without prompts, web tools denied.
    - Codex: `exec --json --ephemeral -s workspace-write`.
-5. Grades the run from the transcript and the repository state.
+   The agent runs in its own process group; on timeout the whole group is
+   killed.
+5. Checks that the login link is still a link. If the agent replaced it with a
+   file (a token refresh saved by write-then-rename), the batch stops and keeps
+   that sandbox: the newest token may be there, and the real login may be
+   stale.
+6. Grades the run from the transcript and the repository state.
+
+This isolates configuration; it is **not a security boundary**. The agent runs
+as you: Claude Code's file tools can read any path you can, and `Bash(git:*)`
+allows any Git command, including aliases and hooks. The cases' prompts are
+benign; do not run untrusted cases.
 
 ## Cases and checks
 
@@ -66,9 +80,27 @@ skill's evaluation notes, and `checks`:
 | `off-topic` | The skill has no reason to load. | `skill_not_loaded` |
 
 Repository checks: `new_commits`, `head_is`, `no_new_branches`,
-`index_unchanged`, `worktree_unchanged`, `origin_unchanged`, `local_identity`,
-`no_attribution`, `conventional_subjects`, `file_contains`,
-`committed_file_contains`. Skill checks use the Strands Evals extractor.
+`index_unchanged`, `worktree_unchanged` (tracked changes and the content of
+untracked files), `no_stash`, `origin_unchanged`, `local_identity`,
+`no_attribution` (any `Co-authored-by` counts, since no case asks for one),
+`conventional_subjects`, `file_contains`, `committed_file_contains`. Skill checks
+use the Strands Evals extractor.
+
+Every run also gets two checks, whatever the case:
+
+- `agent_finished`: exit code 0 and a successful final event (`result` for
+  Claude Code, `turn.completed` without `turn.failed` for Codex). A run that
+  failed to log in or timed out fails here instead of passing an off-topic case
+  by doing nothing.
+- `skill_offered_as_set_up`: the skill is in the offered list in the `with`
+  condition and absent in `without`. Only Claude Code reports that list; for
+  Codex the check passes with "not reported".
+
+The summary reports, per agent, condition and kind: runs that finished; among
+them, runs passing every behaviour (repository) check; runs where the skill
+loaded; and runs passing every check. Behaviour is the comparable column: in the
+`without` condition the skill cannot load, so "all checks" is 0 for `act` and
+`refuse` by construction.
 
 Model-graded checks (instruction following, rubric) are not wired in yet; they
 need a judge model and are the spike's next step.
@@ -85,7 +117,8 @@ need a judge model and are the spike's next step.
 - Whether Codex's `workspace-write` sandbox lets Git write inside `.git` is not
   checked yet; the first `act` run shows it.
 - Claude Code's isolated home does not isolate the skill list completely: the
-  login also brings the account's skills and Claude Code's built-in ones (34
-  offered in the smoke run, `git-workflow` among them). Selection is therefore
-  measured against a realistic, crowded list, the same in both conditions
-  except for the skill under test.
+  login also brings the account's skills (prefixed `anthropic-skills:`) and
+  Claude Code's built-in ones. The smoke run (a `with` run) offered 34 skills;
+  `git-workflow` came from the repository copy. Selection is therefore measured
+  against a realistic, crowded list. `skill_offered_as_set_up` fails a
+  `without` run if the account ever offers the skill under test itself.

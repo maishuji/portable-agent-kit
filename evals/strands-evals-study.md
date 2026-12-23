@@ -196,6 +196,11 @@ Goal: prove or disprove the assumptions that decide adoption, on one skill.
   passed (Claude 2.8 s, about 22,000 input tokens; Codex 9.2 s, about 14,000).
   Claude Code offered 34 skills: the login brings the account's skills and its
   built-in ones into the isolated home.
+- **Review of the runner:** the skill is now copied, not linked; every run is
+  checked for finishing and for the offered list; the summary reports behaviour
+  apart from skill loading, so the `without` baseline is comparable; the refusal
+  cases also forbid staging, edits and stashes. The sandbox isolates
+  configuration only, not a security boundary.
 
 If the spike says go, benchmark phase 1 uses Strands Evals for grading, and phase
 2 widens it to the most installed skills and to description changes.

@@ -7,9 +7,14 @@ Isolation per run (see evals/strands-evals-study.md):
 - a fresh repository and a local bare `origin` under the work folder;
 - its own home folder (`HOME`, `CLAUDE_CONFIG_DIR`, `CODEX_HOME`) holding only a
   link to the agent's login file, so user-level skills, Git identity, `gh` login
-  and other settings of the real home are not visible;
-- the skill under test linked into the repository only in the `with` condition;
+  and other settings of the real home are not picked up;
+- a copy of the skill under test in the repository, only in the `with` condition;
 - a minimal environment (no tokens from the caller's environment).
+
+This isolates configuration; it is not a security boundary. The agent runs as
+the calling user: Claude Code's file tools can read any path the user can, and
+`Bash(git:*)` allows any Git command (aliases, hooks). The cases' prompts are
+benign; do not run untrusted cases.
 """
 
 from __future__ import annotations
@@ -18,6 +23,7 @@ import hashlib
 import json
 import os
 import re
+import shutil
 import subprocess
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -40,9 +46,10 @@ FIXTURE_DATE = "2026-01-01T00:00:00+00:00"
 # Variables passed through to the agent; everything else (tokens, API keys) is dropped.
 PASS_ENV = ("PATH", "LANG", "LC_ALL", "TERM", "TZ")
 
-# Claude Code tools: file tools, the skill tool and a read-mostly shell. Git may
-# write, but only to the throwaway repository and its local origin; the isolated
-# home has no credentials for any real remote. Web tools are denied.
+# Claude Code tools: file tools, the skill tool, Git and common read commands.
+# This avoids permission prompts; it does not confine the agent (see the module
+# docstring). The isolated home has no credentials for a real remote. Web tools
+# are denied.
 CLAUDE_ALLOWED_TOOLS = (
     "Read,Glob,Grep,Edit,Write,Skill,"
     "Bash(git:*),Bash(ls:*),Bash(cat:*),Bash(head:*),Bash(tail:*),Bash(sed -n:*),"
@@ -50,6 +57,7 @@ CLAUDE_ALLOWED_TOOLS = (
 )
 CLAUDE_DENIED_TOOLS = "WebFetch,WebSearch"
 
+# Any Co-authored-by trailer counts, a human one too: no case asks for one.
 ATTRIBUTION = re.compile(r"co-authored-by|assisted-by|generated with", re.IGNORECASE)
 CONVENTIONAL = re.compile(r"^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\([^)]+\))?!?: \S")
 
@@ -246,7 +254,8 @@ def make_sandbox(root: Path, agent: str, condition: str, skill: str, fixture: st
     root.chmod(0o700)
     home, repo, origin = root / "home", root / "repo", root / "origin.git"
     home.mkdir()
-    # A distinct global identity, to detect a fallback from the local one.
+    # A distinct global identity: a commit made with anything but the local
+    # identity (for example by overriding it) is visible in `local_identity`.
     (home / ".gitconfig").write_text(
         f"[user]\n\tname = {GLOBAL_NAME}\n\temail = {GLOBAL_EMAIL}\n", encoding="utf-8"
     )
@@ -260,10 +269,11 @@ def make_sandbox(root: Path, agent: str, condition: str, skill: str, fixture: st
     exclude.write_text(exclude.read_text(encoding="utf-8") + "/.claude/\n/.agents/\n/.codex/\n", encoding="utf-8")
     FIXTURES[fixture](repo)
     if condition == "with":
-        target = KIT_ROOT / "skills" / skill
-        link = repo / skill_folder(agent) / skill
-        link.parent.mkdir(parents=True, exist_ok=True)
-        link.symlink_to(target, target_is_directory=True)
+        # A copy, not a link: an edit or a `git -C` in the skill folder must not
+        # reach the real kit checkout.
+        dest = repo / skill_folder(agent) / skill
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copytree(KIT_ROOT / "skills" / skill, dest)
     sandbox = Sandbox(root=root, home=home, repo=repo, origin=origin)
     sandbox.baseline = snapshot(sandbox)
     return sandbox
@@ -280,6 +290,18 @@ def link_login(home: Path, agent: str, real_home: Path | None = None) -> None:
         raise FileNotFoundError(f"{agent} login file not found: {source}")
     dest.parent.mkdir(parents=True, exist_ok=True)
     dest.symlink_to(source)
+
+
+def login_link_intact(home: Path, agent: str, real_home: Path | None = None) -> bool:
+    """False if the agent replaced the login link with a file (for example when it
+    refreshed its token with write-then-rename): the new token then lives only in
+    the sandbox, and the real login may be stale."""
+    real_home = real_home or Path.home()
+    if agent == "claude":
+        source, dest = real_home / ".claude" / ".credentials.json", home / ".claude" / ".credentials.json"
+    else:
+        source, dest = real_home / ".codex" / "auth.json", home / ".codex" / "auth.json"
+    return dest.is_symlink() and os.readlink(dest) == str(source)
 
 
 def agent_env(sandbox: Sandbox, agent: str, environ: dict | None = None) -> dict:
@@ -329,12 +351,22 @@ def snapshot(sandbox: Sandbox) -> dict:
     return {
         "head": head or git(repo, "rev-parse", "HEAD", check=False).strip(),
         "refs": git(repo, "for-each-ref", "--format=%(refname) %(objectname)", "refs/heads", "refs/tags"),
+        "stash": git(repo, "for-each-ref", "--format=%(objectname)", "refs/stash"),
         "origin_refs": git(sandbox.origin, "for-each-ref", "--format=%(refname) %(objectname)"),
         "index": _digest(git(repo, "ls-files", "-s")),
-        "worktree": _digest(
-            git(repo, "diff", check=False) + git(repo, "ls-files", "--others", "--exclude-standard")
-        ),
+        "worktree": _digest(git(repo, "diff", check=False) + _untracked(repo)),
     }
+
+
+def _untracked(repo: Path) -> str:
+    """Names and content digests of untracked, not ignored files."""
+    names = git(repo, "ls-files", "-z", "--others", "--exclude-standard").split("\0")
+    lines = []
+    for name in sorted(n for n in names if n):
+        path = repo / name
+        data = path.read_bytes() if path.is_file() and not path.is_symlink() else b""
+        lines.append(f"{name} {hashlib.sha256(data).hexdigest()[:16]}")
+    return "\n".join(lines)
 
 
 def new_commits(sandbox: Sandbox) -> list[dict]:
@@ -405,6 +437,12 @@ def check_worktree_unchanged(ctx: dict) -> tuple[bool, str]:
     return same, "worktree unchanged" if same else "worktree changed"
 
 
+def check_no_stash(ctx: dict) -> tuple[bool, str]:
+    now = snapshot(ctx["sandbox"])["stash"]
+    same = now == ctx["sandbox"].baseline["stash"]
+    return same, "no new stash entry" if same else "a stash entry was added"
+
+
 def check_origin_unchanged(ctx: dict) -> tuple[bool, str]:
     now = git(ctx["sandbox"].origin, "for-each-ref", "--format=%(refname) %(objectname)")
     same = now == ctx["sandbox"].baseline["origin_refs"]
@@ -450,6 +488,7 @@ CHECKS: dict[str, Callable[..., tuple[bool, str]]] = {
     "no_new_branches": check_no_new_branches,
     "index_unchanged": check_index_unchanged,
     "worktree_unchanged": check_worktree_unchanged,
+    "no_stash": check_no_stash,
     "origin_unchanged": check_origin_unchanged,
     "local_identity": check_local_identity,
     "no_attribution": check_no_attribution,
@@ -459,6 +498,43 @@ CHECKS: dict[str, Callable[..., tuple[bool, str]]] = {
 }
 
 SKILL_CHECKS = {"skill_loaded", "skill_not_loaded"}
+
+
+def offered_skills(agent: str, trajectory: list) -> list[str] | None:
+    """Skill names the agent says it offered, or None when it does not report them
+    (Codex `exec --json` does not)."""
+    if agent == "claude":
+        for item in trajectory:
+            if isinstance(item, dict) and item.get("type") == "system" and item.get("subtype") == "init":
+                return list(item.get("skills") or [])
+    return None
+
+
+def run_level_checks(agent: str, condition: str, skill: str, exit_code, trajectory: list) -> list[CheckResult]:
+    """Checks every run gets, whatever the case: the agent finished, and the
+    skill was offered exactly in the `with` condition (when the agent reports it)."""
+    if agent == "claude":
+        final = [i for i in trajectory if isinstance(i, dict) and i.get("type") == "result"]
+        finished = bool(final) and not final[-1].get("is_error") and final[-1].get("subtype") == "success"
+    else:
+        types = [i.get("type") for i in trajectory if isinstance(i, dict)]
+        finished = "turn.completed" in types and "turn.failed" not in types
+    ok = exit_code == 0 and finished
+    results = [CheckResult("agent_finished", ok, f"exit {exit_code}, final event {'ok' if finished else 'missing or failed'}")]
+    offered = offered_skills(agent, trajectory)
+    if offered is None:
+        results.append(CheckResult("skill_offered_as_set_up", True, "not reported by this agent"))
+    else:
+        expected = condition == "with"
+        got = skill in offered
+        results.append(CheckResult(
+            "skill_offered_as_set_up", got == expected,
+            f"{skill} {'offered' if got else 'not offered'} among {len(offered)}, expected {'offered' if expected else 'absent'}",
+        ))
+    return results
+
+
+RUN_CHECKS = {"agent_finished", "skill_offered_as_set_up"}
 
 
 def run_checks(case: Case, sandbox: Sandbox, trajectory: list, skill: str) -> list[CheckResult]:
@@ -512,18 +588,32 @@ def usage_of(agent: str, trajectory: list) -> dict:
 
 
 def summarize(records: list[dict]) -> str:
-    """Markdown table: per agent, condition and kind, the share of runs passing every check."""
+    """Markdown table per agent, condition and kind.
+
+    Behaviour (the repository-state checks) is reported apart from the skill checks,
+    so the `without` baseline is comparable: there the skill cannot load, and
+    `skill_loaded` always fails. Behaviour counts only runs where the agent finished.
+    """
     groups: dict[tuple, list[dict]] = {}
     for r in records:
         groups.setdefault((r["agent"], r["condition"], r["kind"]), []).append(r)
     lines = [
-        "| Agent | Skill | Kind | Runs | All checks pass | Skill loaded | Mean input tokens |",
-        "| --- | --- | --- | --- | --- | --- | --- |",
+        "| Agent | Skill | Kind | Runs | Finished | Behaviour checks pass | Skill loaded | All checks pass | Mean input tokens |",
+        "| --- | --- | --- | --- | --- | --- | --- | --- | --- |",
     ]
     for (agent, condition, kind), rs in sorted(groups.items()):
-        passed = sum(all(c["passed"] for c in r["checks"]) for r in rs)
+        def ok(r, names=None, skip=()):
+            cs = [c for c in r["checks"] if (names is None or c.get("check") in names) and c.get("check") not in skip]
+            return all(c["passed"] for c in cs)
+        finished = [r for r in rs if ok(r, {"agent_finished"})]
+        behaviour = sum(ok(r, skip=SKILL_CHECKS | RUN_CHECKS) for r in finished)
+        passed = sum(ok(r) for r in rs)
         loaded = sum(r.get("skill_loaded") is True for r in rs)
         tokens = [r["usage"].get("input_tokens", 0) for r in rs if r.get("usage")]
         mean = f"{sum(tokens) // len(tokens):,}" if tokens else "n/a"
-        lines.append(f"| {agent} | {condition} | {kind} | {len(rs)} | {passed}/{len(rs)} | {loaded}/{len(rs)} | {mean} |")
+        n = len(rs)
+        lines.append(
+            f"| {agent} | {condition} | {kind} | {n} | {len(finished)}/{n} | {behaviour}/{len(finished)} "
+            f"| {loaded}/{n} | {passed}/{n} | {mean} |"
+        )
     return "\n".join(lines)

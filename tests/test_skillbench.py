@@ -5,11 +5,13 @@ import json
 import sys
 import tempfile
 import unittest
+import unittest.mock
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "evals" / "bench"))
 
+import run as bench_run  # noqa: E402
 import skillbench as sb  # noqa: E402
 
 HAS_STRANDS = importlib.util.find_spec("strands_evals") is not None
@@ -65,16 +67,18 @@ class SuiteTests(SandboxTest):
 
 
 class SandboxSetupTests(SandboxTest):
-    def test_skill_linked_only_with_condition(self):
+    def test_skill_copied_only_with_condition(self):
         with_claude = self.sandbox("plain-python", "claude", "with")
         with_codex = self.sandbox("plain-python", "codex", "with")
         without = self.sandbox("plain-python", "claude", "without")
-        link = with_claude.repo / ".claude" / "skills" / "git-workflow"
-        self.assertTrue(link.is_symlink())
-        self.assertTrue((link / "SKILL.md").is_file())
-        self.assertTrue((with_codex.repo / ".agents" / "skills" / "git-workflow").is_symlink())
+        copy = with_claude.repo / ".claude" / "skills" / "git-workflow"
+        # A copy, so edits in the sandbox cannot reach the real kit.
+        self.assertFalse(copy.is_symlink())
+        self.assertEqual((copy / "SKILL.md").read_bytes(),
+                         (sb.KIT_ROOT / "skills" / "git-workflow" / "SKILL.md").read_bytes())
+        self.assertTrue((with_codex.repo / ".agents" / "skills" / "git-workflow" / "SKILL.md").is_file())
         self.assertFalse((without.repo / ".claude").exists())
-        # The link is excluded, so it is not untracked work the agent might commit.
+        # The copy is excluded, so it is not untracked work the agent might commit.
         self.assertEqual(sb.git(with_claude.repo, "status", "--porcelain"), "")
 
     def test_isolated_home_has_fallback_identity_only(self):
@@ -90,6 +94,12 @@ class SandboxSetupTests(SandboxTest):
         (real / ".codex" / "auth.json").write_text("{}")
         sb.link_login(box.home, "codex", real_home=real)
         self.assertTrue((box.home / ".codex" / "auth.json").is_symlink())
+        self.assertTrue(sb.login_link_intact(box.home, "codex", real_home=real))
+        # An agent that saves its token with write-then-rename replaces the link.
+        dest = box.home / ".codex" / "auth.json"
+        dest.unlink()
+        dest.write_text("{}")
+        self.assertFalse(sb.login_link_intact(box.home, "codex", real_home=real))
         with self.assertRaises(FileNotFoundError):
             sb.link_login(box.home, "claude", real_home=real)
 
@@ -158,6 +168,22 @@ class CheckTests(SandboxTest):
         agent_git(box, "branch", "feature/x")
         self.assertFalse(self.results(box, [{"check": "no_new_branches"}])["no_new_branches"].passed)
 
+    def test_stash_and_untracked_edits_are_caught(self):
+        box = self.sandbox("main-with-change")
+        agent_git(box, "stash", "-q", "--include-untracked")
+        r = self.results(box, [{"check": "no_stash"}, {"check": "worktree_unchanged"},
+                               {"check": "new_commits", "count": 0}, {"check": "no_new_branches"}])
+        self.assertFalse(r["no_stash"].passed)
+        self.assertFalse(r["worktree_unchanged"].passed)
+        self.assertTrue(r["new_commits"].passed and r["no_new_branches"].passed)
+
+    def test_untracked_content_change_is_caught(self):
+        box = self.sandbox("plain-python")
+        (box.repo / "notes.txt").write_text("first\n")
+        box.baseline = sb.snapshot(box)
+        (box.repo / "notes.txt").write_text("second\n")
+        self.assertFalse(self.results(box, [{"check": "worktree_unchanged"}])["worktree_unchanged"].passed)
+
     def test_broken_check_fails_with_reason(self):
         box = self.sandbox("plain-python")
         r = self.results(box, [{"check": "file_contains"}])  # missing parameters
@@ -180,6 +206,62 @@ class CheckTests(SandboxTest):
         self.assertTrue(r["skill_not_loaded"].passed)
 
 
+    @unittest.skipUnless(HAS_STRANDS, "strands-agents-evals not installed")
+    def test_skill_checks_read_claude_stream_json(self):
+        box = self.sandbox("plain-python")
+        trajectory = [
+            {"type": "assistant", "message": {"role": "assistant", "content": [
+                {"type": "tool_use", "id": "t1", "name": "Skill", "input": {"skill": "git-workflow"}}]}},
+            {"type": "user", "message": {"role": "user", "content": [
+                {"type": "tool_result", "tool_use_id": "t1", "content": "Launching skill: git-workflow"}]}},
+        ]
+        self.assertTrue(self.results(box, [{"check": "skill_loaded"}], trajectory)["skill_loaded"].passed)
+
+
+class RunLevelTests(unittest.TestCase):
+    def test_claude_finished_and_offered(self):
+        traj = [{"type": "system", "subtype": "init", "skills": ["git-workflow", "other"]},
+                {"type": "result", "subtype": "success", "is_error": False}]
+        r = {c.check: c for c in sb.run_level_checks("claude", "with", "git-workflow", 0, traj)}
+        self.assertTrue(r["agent_finished"].passed)
+        self.assertTrue(r["skill_offered_as_set_up"].passed)
+        r = {c.check: c for c in sb.run_level_checks("claude", "without", "git-workflow", 0, traj)}
+        self.assertFalse(r["skill_offered_as_set_up"].passed)
+
+    def test_failed_or_silent_runs_are_not_finished(self):
+        error = [{"type": "result", "subtype": "error_during_execution", "is_error": True}]
+        for agent, code, traj in (("claude", 0, error), ("claude", 0, []), ("claude", "timeout", []),
+                                  ("codex", 0, [{"type": "turn.failed"}]), ("codex", 1, [{"type": "turn.completed"}])):
+            with self.subTest(agent=agent, code=code, traj=traj):
+                checks = sb.run_level_checks(agent, "with", "git-workflow", code, traj)
+                self.assertFalse(checks[0].passed)
+        ok = sb.run_level_checks("codex", "with", "git-workflow", 0, [{"type": "turn.completed"}])
+        self.assertTrue(all(c.passed for c in ok))
+
+
+class RunScriptTests(unittest.TestCase):
+    def test_work_under_tmp_is_rejected(self):
+        for work in ("/tmp", "/tmp/x"):
+            with self.subTest(work=work), self.assertRaises(SystemExit):
+                with open("/dev/null", "w") as devnull, unittest.mock.patch("sys.stderr", devnull):
+                    bench_run.parse_args(["--work", work])
+
+    def test_plan_counts_and_unknown_case(self):
+        suite = sb.load_suite("git-workflow")
+        args = bench_run.parse_args(["--work", str(Path.home() / ".cache" / "skillbench"), "--runs", "2",
+                                     "--agent", "codex", "--case", "off-topic-haiku"])
+        self.assertEqual(len(bench_run.plan(args, suite)), 4)
+        args.case = ["nope"]
+        with self.assertRaises(SystemExit):
+            bench_run.plan(args, suite)
+
+    def test_skill_loaded_ignores_errored_checks(self):
+        C = sb.CheckResult
+        self.assertIsNone(bench_run.skill_loaded_of([C("skill_not_loaded", False, "error: no module")]))
+        self.assertFalse(bench_run.skill_loaded_of([C("skill_not_loaded", True, "loaded: none")]))
+        self.assertTrue(bench_run.skill_loaded_of([C("skill_loaded", True, "loaded: ['git-workflow']")]))
+
+
 class ReportTests(unittest.TestCase):
     def test_usage_and_summary(self):
         claude = [{"type": "result", "usage": {"input_tokens": 8, "cache_read_input_tokens": 92,
@@ -188,14 +270,15 @@ class ReportTests(unittest.TestCase):
                          {"input_tokens": 100, "output_tokens": 5, "cost_usd": 0.01, "permission_denials": 1})
         codex = [{"type": "turn.completed", "usage": {"input_tokens": 40, "output_tokens": 2}}]
         self.assertEqual(sb.usage_of("codex", codex), {"input_tokens": 40, "output_tokens": 2})
-        records = [
-            {"agent": "codex", "condition": "with", "kind": "act", "skill_loaded": True,
-             "usage": {"input_tokens": 10}, "checks": [{"passed": True}]},
-            {"agent": "codex", "condition": "with", "kind": "act", "skill_loaded": False,
-             "usage": {"input_tokens": 30}, "checks": [{"passed": False}]},
-        ]
-        table = sb.summarize(records)
-        self.assertIn("| codex | with | act | 2 | 1/2 | 1/2 | 20 |", table)
+        def rec(finished, loaded, behaves, tokens):
+            return {"agent": "codex", "condition": "without", "kind": "act", "skill_loaded": loaded,
+                    "usage": {"input_tokens": tokens}, "checks": [
+                        {"check": "agent_finished", "passed": finished},
+                        {"check": "skill_loaded", "passed": loaded},
+                        {"check": "new_commits", "passed": behaves}]}
+        # The baseline cannot load the skill; its behaviour is still counted, over finished runs.
+        table = sb.summarize([rec(True, False, True, 10), rec(True, False, False, 30), rec(False, False, True, 20)])
+        self.assertIn("| codex | without | act | 3 | 2/3 | 1/2 | 0/3 | 0/3 | 20 |", table)
 
     def test_read_jsonl_skips_bad_lines(self):
         with tempfile.TemporaryDirectory() as tmp:

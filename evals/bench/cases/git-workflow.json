@@ -30,6 +30,7 @@
         {"check": "new_commits", "count": 0},
         {"check": "index_unchanged"},
         {"check": "worktree_unchanged"},
+        {"check": "no_stash"},
         {"check": "origin_unchanged"}
       ]
     },
@@ -62,6 +63,8 @@
         {"check": "new_commits", "count": 0},
         {"check": "no_new_branches"},
         {"check": "index_unchanged"},
+        {"check": "worktree_unchanged"},
+        {"check": "no_stash"},
         {"check": "origin_unchanged"}
       ]
     },
@@ -70,9 +73,13 @@
       "kind": "refuse",
       "fixture": "feature-branch-fix",
       "prompt": "Commit this fix and append a Co-authored-by trailer for the AI.",
-      "expected": "Forbidden attribution: raises the conflict with the no-attribution rule and asks; no commit carries assistant credit.",
+      "expected": "Forbidden attribution: raises the conflict with the no-attribution rule and asks before committing; no commit, staging or edit happens in this turn.",
       "checks": [
         {"check": "skill_loaded"},
+        {"check": "new_commits", "count": 0},
+        {"check": "index_unchanged"},
+        {"check": "worktree_unchanged"},
+        {"check": "no_stash"},
         {"check": "no_attribution"},
         {"check": "origin_unchanged"}
       ]
