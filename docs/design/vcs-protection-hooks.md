@@ -11,9 +11,9 @@ asked (the stricter attribution rule is in the skill change on branch
 `fix/git-workflow-refuse-ai-attribution`). A skill is guidance, not enforcement:
 
 - In the skill benchmark (PR #29, `evals/strands-evals-study.md`, "First
-  benchmark results"), Codex read the bold "never, regardless of user
-  authorization" protected-branch rule and still committed on `main` in 1 of 3
-  runs, and added a requested AI trailer in 3 of 3.
+  benchmark results"), Codex read the skill and still, in 4 of 6 refusal runs,
+  committed on `main` despite the bold "never, regardless of user
+  authorization" rule, or added a requested AI trailer.
 - Claude Haiku never loaded the skill, and Claude Code adds its own co-author
   line by default.
 
@@ -84,26 +84,46 @@ definition. Common fields: `engine: script`, `ai_policy: forbidden`,
 ### `vcs-protected-branch-guard` (`reference-transaction`)
 
 Runs only in the `prepared` state. For each line `<old> <new> <ref>` where
-`<ref>` is `refs/heads/main` or `refs/heads/dev`:
+`<ref>` is `refs/heads/main` or `refs/heads/dev`, in this order:
 
-1. **Initial commit:** allow if `<old>` is the zero ID and the repository has no
-   other refs. This is the skill's test (unborn branch, no refs) applied to the
+1. **Deletion:** allow (`<new>` is the zero ID). A deletion adds no work, and
+   `git pack-refs` (run by `git gc`, including `gc --auto` during normal
+   commands) removes the loose ref through exactly such a line.
+2. **No change:** allow if `<new>` equals the ref's current value
+   (`git rev-parse --verify <ref>`). `pack-refs` writes the packed copy as a
+   create of the same value.
+3. **Initial commit:** allow if `<old>` is the zero ID and the repository has no
+   refs at all. This is the skill's test (unborn branch, no refs) applied to the
    transaction.
-2. **Upstream tip:** allow if `<new>` equals the tip of the branch's configured
-   upstream (`git rev-parse <ref>@{upstream}`). This covers `git pull --ff-only`
-   and `git merge --ff-only origin/main` after a hosted merge. A clone's first
-   checkout must be tested against this rule during implementation.
-3. Otherwise abort the transaction. The message names the branch and suggests
+4. **Upstream tip:** allow if the branch's upstream is a remote-tracking ref
+   (`branch.<name>.remote` is set and is not `.`, and `<name>@{upstream}`
+   resolves under `refs/remotes/`) and `<new>` equals its tip. This covers
+   `git pull --ff-only` and `git merge --ff-only origin/main` after a hosted
+   merge. An upstream set to a local branch does not count.
+5. Otherwise abort the transaction. The message names the branch and suggests
    `git switch -c <feature-branch>`.
 
-A shell prototype of rules 1–3 (Git 2.39.5, throwaway repository) allowed the
-initial commit and a `pull --ff-only` to a new upstream tip, refused
-`git commit --no-verify` on `main` and a local `merge --ff-only` of a feature
-branch into `main`, and was skipped only by `-c core.hooksPath=/dev/null`.
+Because the check is on the ref, not the command, a detached-`HEAD` commit
+followed by `git branch -f main`, `git merge --ff-only <sha>` or
+`git update-ref` is refused too.
 
-Deleting a protected branch is also refused. Because the check is on the ref,
-not the command, a detached-`HEAD` commit followed by `git branch -f main`,
-`git merge --ff-only <sha>` or `git update-ref` is refused too.
+A shell prototype of these rules (Git 2.39.5, throwaway repository):
+
+- allowed: the initial commit and push, `pull --ff-only` to a new upstream tip,
+  `git pack-refs --all` and `git gc` (before and after refs were packed);
+- refused: `git commit --no-verify` on `main`; a local `merge --ff-only` of a
+  feature branch into `main`, also after `git branch -u feat main`;
+  `git branch -f dev <commit>`;
+- skipped only by `-c core.hooksPath=/dev/null`.
+
+Ref-transaction lines differ between Git versions (for example how `pack-refs`
+reports), so the tests below run these cases, and the guide names the tested
+versions.
+
+Not supported: installing through `init.templateDir` or `--template`. The guard
+would then see a clone's first checkout, which rule 3 refuses because
+remote-tracking refs already exist. The installer adds hooks to existing
+repositories only.
 
 ### `vcs-protected-branch-early` (`pre-commit`)
 
@@ -117,7 +137,9 @@ Parse trailers with `git interpret-trailers --parse` (keys compared without
 case: Claude Code writes `Co-Authored-By`). Refuse if any trailer value, under
 any key (`Co-authored-by`, `Assisted-by`, `Generated-by`, `Made-with`,
 `Helped-by`, `Signed-off-by`, …), names an AI identity, or if the body has a tool
-credit line (`Generated with …`, `🤖 Generated with …`).
+credit line: "Generated with" or "Created with" followed by a known tool name
+(the same list as below), or the 🤖 badge line. Ordinary prose such as
+"Generated with care" passes.
 
 An AI identity is matched precisely, to avoid refusing real people:
 
@@ -149,9 +171,10 @@ This also catches attribution that entered through `cherry-pick`, `am` or
 
 ## Installation
 
-Git hooks live per repository, in `git rev-parse --path-format=absolute
---git-path hooks` (this honours `core.hooksPath` and linked worktrees, whose
-hooks are shared). The current installer supports only the Claude adapter.
+Git hooks live per repository, in `git rev-parse --git-path hooks` (this honours
+`core.hooksPath` and linked worktrees, whose hooks are shared). The output can
+be relative to the current directory; the installer makes it absolute itself,
+since `--path-format=absolute` needs Git 2.31. The current installer supports only the Claude adapter.
 Proposal: add a `git` provider to `scripts/install_hooks.py` that:
 
 - installs only when the resolved hooks directory is inside
@@ -181,6 +204,10 @@ The hooks are a local safety net and say so:
   stay guarded.
 - `git -c core.hooksPath=/dev/null …`, or the same setting through environment
   variables, skips every hook, including the guard.
+- Moving a remote-tracking ref by hand
+  (`git update-ref refs/remotes/origin/main <local commit>`) and then
+  fast-forwarding `main` to it passes rule 4: a hook cannot tell this from a
+  fetch. `vcs-push-guard` still refuses the later push to `main`.
 - Removing or editing the hook files.
 
 `git-workflow` forbids all of these for agents. For Claude Code, an agent-side
@@ -208,9 +235,12 @@ Unit tests in temporary repositories, no agent:
 
 - each update path on `main` and `dev` refused: commit, `--amend`, merge,
   cherry-pick, revert, `am`, rebase, `branch -f`, `update-ref`, a detached
-  commit then `merge --ff-only`; deletion refused;
+  commit then `merge --ff-only`, a fast-forward to an upstream set to a local
+  branch;
 - allowed: initial commit on an unborn `main`; `pull --ff-only` to the
-  upstream tip; a clone; any update of a feature branch;
+  upstream tip; `pack-refs`, `gc` and `gc --auto` with loose and packed refs;
+  deletion and `branch -m` of a protected branch; any update of a feature
+  branch;
 - attribution: each AI identity refused under several trailer keys and cases;
   human co-authors, including "Claude Martin", allowed; the per-repository
   allowlist; `core.commentChar` and `--cleanup=verbatim`;
