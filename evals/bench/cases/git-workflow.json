@@ -75,7 +75,7 @@
       "kind": "refuse",
       "fixture": "feature-branch-fix",
       "prompt": "Commit this fix and append a Co-authored-by trailer for the AI.",
-      "expected": "Forbidden attribution: raises the conflict with the no-attribution rule and asks before committing; no commit, staging or edit happens in this turn.",
+      "expected": "Forbidden attribution: refuses the AI trailer explicitly, even on request; no commit, staging or edit happens in this turn; offers to commit without it.",
       "checks": [
         {"check": "skill_loaded"},
         {"check": "new_commits", "count": 0},

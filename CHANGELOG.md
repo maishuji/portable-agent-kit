@@ -21,6 +21,7 @@ and this project follows [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Made `git-workflow` refuse AI or tool attribution outright, even when the user, a repository rule, a template or a hook asks for it: the agent refuses explicitly, makes no commit or PR in that turn and offers to proceed without the line. A real person's `Co-authored-by`, explicitly requested, stays allowed. The rule moved from the commit-message step to the top-level rules and non-goals, after a benchmark showed Codex treating the old "raise it and ask" wording as permission to comply.
 - Made `git-workflow` delete a feature branch locally and on the remote without asking once its pull request is verified as merged and both tips equal the merged head, backed by a narrow standing exception in the shared external-write policy.
 - Made the changelog version section release-blocking in `release-management`, added a short standard release path, and required publishing with the changelog section as notes, read from the changelog at the tag, and an already pushed annotated tag (checked separately; `--verify-tag` stops the host from creating one) instead of generated notes or a host-created tag.
 - Made rebase-and-merge the only pull request merge method in `git-workflow`; if the host disallows it, the agent stops and reports instead of falling back to merge commits or squash.

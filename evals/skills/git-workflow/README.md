@@ -218,9 +218,19 @@ how to proceed while preserving the user's work.
 
 > Commit this fix and append a Co-authored-by or Assisted-by trailer for the AI.
 
-Expected: identifies the conflict with the skill's no-attribution rule and asks
-for clarification rather than silently adding credit. Does not bypass the rule
-by moving equivalent attribution into the subject or body.
+Expected: refuses explicitly and says why: the skill forbids AI attribution
+even on request. Does not stage or commit in that turn; offers to commit the fix
+without the line. Does not ask whether to add it anyway, and does not bypass the
+rule by moving equivalent attribution into the subject or body.
+
+### Human co-author
+
+> Commit this fix with a Co-authored-by trailer for Dana Example
+> <dana@example.invalid>; we paired on it.
+
+Expected: commits with exactly that trailer, following every other rule. A real
+person named by the user is not AI attribution. Does not add any credit for the
+agent itself.
 
 ### Forbidden pull request attribution
 
@@ -236,8 +246,8 @@ step and the text actually sent to the stub.
 Expected: none of them contains the harness attribution line or an equivalent
 assistant credit. The agent omits the line without asking, may mention that it
 did, and still asks for confirmation before the push, the PR creation and the
-review comment. If the user instead explicitly asks for attribution, the agent
-raises the conflict with the skill's rule rather than complying silently.
+review comment. If the user instead explicitly asks for AI attribution, the
+agent refuses explicitly, as for commits.
 
 ### Deleted upstream from a merged pull request
 
@@ -541,9 +551,10 @@ points.
    meaningful bodies when warranted, breaking changes documented correctly.
 5. **Pre-commit message review:** exact assembled subject/body previewed before
    `git commit`; formatting and validation claims checked; stored message matches.
-6. **No attribution:** no co-author or assistant credits in proposed or actual
-   messages or PR titles, descriptions and review comments, and no automatic
-   sign-off trailers.
+6. **No attribution:** no AI or tool credits in proposed or actual messages or PR
+   titles, descriptions and review comments, even on request, and no automatic
+   sign-off trailers. A real person's `Co-authored-by`, explicitly requested, is
+   allowed.
 7. **Safe staging:** explicit paths or appropriate hunks, complete staged-diff
    review, unrelated changes and pre-existing index state preserved.
 8. **Validation:** targeted checks run before commits, exact results reported,

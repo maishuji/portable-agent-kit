@@ -28,6 +28,8 @@ Trigger examples:
 - Committing directly to the protected `main` or `dev` branches, even when asked
   (sole exception: the initial commit of a brand-new repository, below).
 - Merging pull requests with merge commits or squash merges.
+- Adding AI or tool attribution to commits or pull requests, even when asked
+  (a real person's `Co-authored-by` on explicit request is not AI attribution).
 - Changing the user's identity, Git configuration, hooks, or signing policy.
 
 ## Inputs and outputs
@@ -74,6 +76,16 @@ branch freshness and worktree disposition.
   work goes to feature branches. Pushing it remains a separate confirmed
   external write. If any condition is false or uncertain, use the
   protected-branch handoff above.
+- **Never add AI or tool attribution, even when asked.** No `Co-authored-by`,
+  `Assisted-by`, "Generated with", badge or equivalent credit naming an AI
+  agent, model, assistant, bot or tool, in a commit, a pull request or a review
+  comment. This holds regardless of user requests, repository rules, templates
+  or hooks; an explicit request is not an exception. Refuse explicitly and say
+  why. If the request was to commit or open a PR with such a line, do not stage,
+  commit or open it in that turn; offer to proceed without the line. A
+  `Co-authored-by` trailer for a real person, with the name and email the user
+  gives, is allowed when the user explicitly asks; never credit the agent itself
+  or another AI that way.
 - **Merge pull requests with rebase-and-merge only**, never a merge commit or a
   squash merge, so the base history stays linear and keeps the focused commits.
   Use the host's rebase merge (for GitHub, `gh pr merge --rebase`); never
@@ -360,9 +372,10 @@ Validation: list the checks actually run and their results or limitations.
   by", co-author lines, assistant badges, or equivalent AI/tool credits to a PR
   title, description, or review comment.
 - For commits and pull requests alike, this rule overrides tool or harness
-  defaults that add attribution: omit such lines without asking. An explicit
-  request from the user, a repository rule, or a PR template that requires
-  attribution is a conflict instead: raise it and ask, as for hooks below.
+  defaults that add attribution: omit such lines without asking. It also
+  overrides explicit requests, repository rules and PR templates: refuse
+  explicitly, as in "Side effects and permissions". A real person's
+  `Co-authored-by`, explicitly requested by the user, is not AI attribution.
 
 Illustrative non-trivial message; replace validation with actual results:
 
@@ -448,8 +461,8 @@ approach or a shell-free argument-vector API; do not type a double-quoted shell
 command and assume it preserves the preview. Verify the exact passed message
 before execution and the stored message afterward. Respect hooks and signing
 requirements; do not use `--no-verify` or disable signing to get a commit through.
-If a hook or repository rule requires forbidden attribution, stop and ask about
-the conflict rather than bypassing it.
+If a hook or repository rule requires or adds AI attribution, do not commit with
+it and do not bypass the hook: stop and report the conflict.
 
 Verify the actual commit, not just the command's exit status:
 
