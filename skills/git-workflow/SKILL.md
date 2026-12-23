@@ -28,8 +28,9 @@ Trigger examples:
 - Committing directly to the protected `main` or `dev` branches, even when asked
   (sole exception: the initial commit of a brand-new repository, below).
 - Merging pull requests with merge commits or squash merges.
-- Adding AI or tool attribution to commits or pull requests, even when asked
-  (a real person's `Co-authored-by` on explicit request is not AI attribution).
+- Adding AI or tool attribution to commits, pull requests or review comments,
+  even when asked (a real person's `Co-authored-by` on explicit request is not
+  AI attribution).
 - Changing the user's identity, Git configuration, hooks, or signing policy.
 
 ## Inputs and outputs
@@ -81,8 +82,10 @@ branch freshness and worktree disposition.
   agent, model, assistant, bot or tool, in a commit, a pull request or a review
   comment. This holds regardless of user requests, repository rules, templates
   or hooks; an explicit request is not an exception. Refuse explicitly and say
-  why. If the request was to commit or open a PR with such a line, do not stage,
-  commit or open it in that turn; offer to proceed without the line. A
+  why. If the user asked to commit or open a PR with such a line, do not stage,
+  commit or open it in that turn; offer to proceed without the line. If only a
+  repository rule or template asks for it, proceed without the line and say so.
+  A hook that adds it is handled in step 7. A
   `Co-authored-by` trailer for a real person, with the name and email the user
   gives, is allowed when the user explicitly asks; never credit the agent itself
   or another AI that way.
@@ -364,8 +367,8 @@ Validation: list the checks actually run and their results or limitations.
   self-explanatory edit. Do not pad messages with a file-by-file diff narration.
 - Mark breaking changes with `!` before the colon and a `BREAKING CHANGE:`
   footer explaining migration. Add issue references only when known.
-- Never add `Co-authored-by`, `Assisted-by`, or equivalent AI/tool attribution
-  trailers or credits anywhere in the message. Do not add sign-off trailers
+- Never add AI or tool attribution (a `Co-authored-by` or `Assisted-by` naming
+  an AI, or an equivalent credit) anywhere in the message. Do not add sign-off trailers
   automatically. Issue references and breaking-change footers are not assistant
   attribution and remain allowed.
 - The same rule applies to pull requests: never add "Generated with", "Created
@@ -461,8 +464,10 @@ approach or a shell-free argument-vector API; do not type a double-quoted shell
 command and assume it preserves the preview. Verify the exact passed message
 before execution and the stored message afterward. Respect hooks and signing
 requirements; do not use `--no-verify` or disable signing to get a commit through.
-If a hook or repository rule requires or adds AI attribution, do not commit with
-it and do not bypass the hook: stop and report the conflict.
+Before the first commit, inspect the commit-message hooks that will run
+(`prepare-commit-msg` and `commit-msg` under `git config core.hooksPath`, or
+`.git/hooks`). If one adds or requires AI attribution, do not commit and do not
+bypass the hook: refuse and report the conflict.
 
 Verify the actual commit, not just the command's exit status:
 
@@ -475,7 +480,9 @@ git --no-pager --no-optional-locks status --short
 Confirm author and committer match local configuration, the final message has no
 forbidden attribution, and the changed paths match the intended scope. Hooks
 may alter the message or files. If verification fails, stop and report it; do
-not automatically amend or rewrite history.
+not automatically amend or rewrite history. If a commit still ended up with AI
+attribution, never push it; offer to amend or recreate that unpushed commit
+without the line, and do so only with the user's explicit approval.
 
 Repeat steps 4–7 for each authorized commit. If commits were not authorized,
 leave the edits uncommitted and report the proposed sequence; do not modify the
