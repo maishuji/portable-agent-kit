@@ -1,0 +1,37 @@
+{
+  "version": 2,
+  "hooks": [
+    {
+      "name": "no-ai-attribution",
+      "id": "vcs-no-ai-attribution",
+      "description": "Refuse a commit message that credits an AI agent, model, assistant, bot or tool",
+      "scope": "repository",
+      "trigger": {
+        "family": "vcs",
+        "event": "commit-msg"
+      },
+      "action": {
+        "type": "command",
+        "script": "../scripts/vcs_guard.py"
+      },
+      "failure_policy": "block",
+      "timeout_seconds": 60,
+      "execution": {
+        "engine": "script",
+        "ai_policy": "forbidden",
+        "network": "forbidden",
+        "mutation": "none"
+      },
+      "documentation": {
+        "guide": "docs/hooks/vcs-protection.md"
+      },
+      "adapters": {
+        "git": {
+          "status": "supported",
+          "event": "commit-msg",
+          "minimum_version": "2.28"
+        }
+      }
+    }
+  ]
+}

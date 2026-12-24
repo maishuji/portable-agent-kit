@@ -1,0 +1,37 @@
+{
+  "version": 2,
+  "hooks": [
+    {
+      "name": "push-guard",
+      "id": "vcs-push-guard",
+      "description": "Refuse pushes to a protected branch and pushed commits with AI attribution",
+      "scope": "repository",
+      "trigger": {
+        "family": "vcs",
+        "event": "pre-push"
+      },
+      "action": {
+        "type": "command",
+        "script": "../scripts/vcs_guard.py"
+      },
+      "failure_policy": "block",
+      "timeout_seconds": 60,
+      "execution": {
+        "engine": "script",
+        "ai_policy": "forbidden",
+        "network": "forbidden",
+        "mutation": "none"
+      },
+      "documentation": {
+        "guide": "docs/hooks/vcs-protection.md"
+      },
+      "adapters": {
+        "git": {
+          "status": "supported",
+          "event": "pre-push",
+          "minimum_version": "2.28"
+        }
+      }
+    }
+  ]
+}

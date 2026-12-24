@@ -108,6 +108,20 @@ Runs only in the `prepared` state. It applies two checks to the lines
    `git pull --ff-only` and `git merge --ff-only origin/main` after a hosted
    merge. An upstream set to a local branch, or to another remote branch such
    as `origin/feat`, does not count.
+   *Creation from the remote* (added during implementation): when the branch
+   does not exist yet, also allow if `<new>` equals
+   `refs/remotes/<remote>/<name>`, where `<remote>` is `checkout.defaultRemote`,
+   else the only remote, else `origin`. Git writes the tracking configuration
+   only after the ref exists, so without this the first `git switch dev` after
+   `origin/dev` appears would be refused. It trusts remote-tracking refs as
+   rule 4 does (see the remote-tracking limit below).
+   *Implementation notes from review:* `<old>` is the zero ID also for an
+   update without an expected old value (`git update-ref <ref> <new>`), so
+   existence is read, never inferred from `<old>`; and every ref is read by
+   its exact full name (`for-each-ref`, filtered), never with `rev-parse`,
+   which would also find a tag named `refs/heads/dev`. Commit messages are read
+   as raw objects (`rev-list` and `cat-file --batch`), and any Git error
+   refuses the change.
 5. Otherwise abort the transaction. The message names the branch and suggests
    `git switch -c <feature-branch>`.
 

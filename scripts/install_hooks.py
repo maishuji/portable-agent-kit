@@ -6,8 +6,11 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
+import re
 import shlex
 import shutil
+import subprocess
 import sys
 from pathlib import Path
 
@@ -39,11 +42,21 @@ def definition(name: str) -> HookDefinition:
 
 
 def _selected(
-    names: list[str] | None, available: dict[str, HookDefinition]
+    names: list[str] | None,
+    available: dict[str, HookDefinition],
+    provider: str | None = None,
 ) -> list[HookDefinition]:
     selected_names = names or ["lint"]
     if "all" in selected_names:
-        selected_names = list(available)
+        # "all" means every hook the chosen provider supports.
+        selected_names = [
+            name
+            for name, hook in available.items()
+            if provider is None
+            or hook.adapters.get(provider, {}).get("status") == "supported"
+        ]
+        if not selected_names:
+            raise HookError(f"No hook supports the provider {provider!r}")
     result: list[HookDefinition] = []
     for name in selected_names:
         if name not in available:
@@ -166,8 +179,10 @@ def install(
     uninstall: bool = False,
 ) -> list[str]:
     """Install or remove selected project hooks through a supported adapter."""
+    if provider == "git":
+        return install_git(project, hooks=hooks, dry_run=dry_run, uninstall=uninstall)
     available = discover_hooks()
-    selected = _selected(hooks, available)
+    selected = _selected(hooks, available, provider)
     adapters = {hook.name: _adapter(hook, provider) for hook in selected}
 
     project = project.expanduser().resolve()
@@ -332,6 +347,284 @@ def install(
     return results
 
 
+# ---- Git provider -------------------------------------------------------------
+
+GIT_MINIMUM = (2, 28)
+HOOK_MANAGERS = (".pre-commit-config.yaml", ".husky", "lefthook.yml", ".lefthook.yml", "lefthook.yaml")
+WRAPPER_MARK = "# Managed by portable-agent-kit; do not edit."
+GIT_MANAGED = "portable-agent-kit"
+
+
+def _git(project: Path, *args: str) -> str:
+    result = subprocess.run(
+        ["git", "-C", str(project), *args], capture_output=True, text=True
+    )
+    if result.returncode != 0:
+        raise HookError(f"git {' '.join(args)} failed in {project}: {result.stderr.strip()}")
+    return result.stdout.strip()
+
+
+def git_version() -> tuple[int, int]:
+    out = subprocess.run(["git", "--version"], capture_output=True, text=True).stdout
+    match = re.search(r"(\d+)\.(\d+)", out)
+    if not match:
+        raise HookError(f"Cannot read the Git version: {out.strip()!r}")
+    return int(match.group(1)), int(match.group(2))
+
+
+def _worktrees(project: Path) -> list[Path]:
+    out = _git(project, "worktree", "list", "--porcelain")
+    return [Path(line[len("worktree "):]) for line in out.splitlines() if line.startswith("worktree ")]
+
+
+def git_layout(project: Path) -> tuple[Path, Path]:
+    """Return (hooks directory, Git common directory), both absolute, after checks."""
+    version = git_version()
+    if version < GIT_MINIMUM:
+        raise HookError(
+            f"Git {version[0]}.{version[1]} is older than 2.28, which has no "
+            "reference-transaction hook; refusing a partial install"
+        )
+    if _git(project, "rev-parse", "--is-bare-repository") == "true":
+        raise HookError("Refusing a bare repository")
+    common = Path(os.path.abspath(project / _git(project, "rev-parse", "--git-common-dir")))
+    hooks = Path(os.path.abspath(project / _git(project, "rev-parse", "--git-path", "hooks")))
+    if common not in hooks.parents:
+        raise HookError(
+            f"Hooks directory {hooks} is outside the Git directory {common} "
+            "(core.hooksPath?); installing there would change tracked files or other "
+            "repositories"
+        )
+    configured = subprocess.run(
+        ["git", "-C", str(project), "config", "core.hooksPath"], capture_output=True, text=True
+    ).stdout.strip()
+    if configured and not Path(configured).expanduser().is_absolute():
+        raise HookError(
+            f"core.hooksPath is relative ({configured}); Git resolves it per worktree, "
+            "so linked worktrees would run no hooks. Use an absolute path or unset it"
+        )
+    managers = sorted(
+        {name for tree in _worktrees(project) for name in HOOK_MANAGERS if (tree / name).exists()}
+    )
+    if managers:
+        raise HookError(
+            f"A hook manager is configured ({', '.join(managers)}); refusing to compete "
+            "with it. This repository gets no protection until chaining is supported"
+        )
+    return hooks, common
+
+
+def _wrapper(event: str, script: str) -> str:
+    # The guard is located at run time, so a moved repository keeps working;
+    # if Git cannot answer, `exec` fails and the hook refuses.
+    guard = (
+        f'{shlex.quote(sys.executable)} "$(git rev-parse --git-common-dir)"'
+        f'/{GIT_MANAGED}/{shlex.quote(script)} {event} "$@"'
+    )
+    lines = ["#!/bin/sh", WRAPPER_MARK]
+    if event == "reference-transaction":
+        # Fast exits that change no result, so housekeeping stays fast (`gc`
+        # prunes each loose ref in its own transaction): the guard checks only
+        # the `prepared` state, and deletions are always allowed and bring no
+        # new commits. The deletion test mirrors `vcs_guard.is_zero`.
+        lines += [
+            '[ "$1" = prepared ] || exit 0',
+            'input=$(cat)',
+            "if printf '%s\\n' \"$input\" | grep -qvE '^[0-9a-f]+ 0+ '; then",
+            f"  printf '%s\\n' \"$input\" | {guard}",
+            "  exit $?",
+            "fi",
+            "exit 0",
+        ]
+    else:
+        lines.append(f"exec {guard}")
+    return "\n".join(lines) + "\n"
+
+
+def _digest(text: str) -> str:
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def _managed_path(common: Path, key: str, allowed: set[str]) -> Path:
+    if key not in allowed:
+        raise HookError(
+            f"Unexpected path in the managed hook manifest: {key}. Remove the "
+            "portable-agent-kit hook files and manifest by hand, then reinstall"
+        )
+    return common / key
+
+
+def install_git(
+    project: Path,
+    *,
+    hooks: list[str] | None,
+    dry_run: bool = False,
+    uninstall: bool = False,
+) -> list[str]:
+    """Install, update or remove the Git protection hooks of one repository."""
+    available = discover_hooks()
+    selected = _selected(hooks, available, "git")
+    events = {hook.hook_id: _adapter(hook, "git")["event"] for hook in selected}
+    project = project.expanduser().resolve()
+    if not project.is_dir():
+        raise HookError(f"Project root does not exist: {project}")
+    hooks_dir, common = git_layout(project)
+    managed = common / GIT_MANAGED
+    manifest = managed / "hooks-manifest.json"
+    if any(p.is_symlink() for p in (hooks_dir, managed, manifest)):
+        raise HookError("Refusing symlinked hook paths")
+    records = _read_manifest(manifest)
+
+    def key(path: Path) -> str:
+        return str(path.relative_to(common))
+
+    # The only paths a manifest may name: the kit's scripts and Git event hooks.
+    allowed = set()
+    for hook in available.values():
+        adapter = hook.adapters.get("git")
+        if adapter and adapter.get("status") == "supported":
+            allowed.add(key(managed / hook.script.name))
+            allowed.add(key(hooks_dir / adapter["event"]))
+
+    def managed_path(path_key: str) -> Path:
+        return _managed_path(common, path_key, allowed)
+
+    def verify(hook_id: str) -> None:
+        for path_key, digest in records[hook_id].get("files", {}).items():
+            path = managed_path(path_key)
+            if not path.is_file() or path.is_symlink() or signature(path) != digest:
+                raise HookError(
+                    f"Managed {hook_id} file is missing or modified: {path}. Restore it or "
+                    "remove the hook files and the manifest entry by hand"
+                )
+
+    def save() -> None:
+        if records:
+            managed.mkdir(parents=True, exist_ok=True)
+            manifest.write_text(
+                json.dumps({"version": 2, "hooks": records}, indent=2) + "\n", encoding="utf-8"
+            )
+        elif manifest.exists():
+            manifest.unlink()
+            if managed.is_dir() and not any(managed.iterdir()):
+                managed.rmdir()
+
+    results: list[str] = []
+    for hook in selected:
+        if hook.hook_id in records:
+            verify(hook.hook_id)
+
+    if uninstall:
+        for hook in selected:
+            record = records.get(hook.hook_id)
+            if record is None:
+                results.append(f"Hook not installed: {hook.hook_id}")
+                continue
+            if dry_run:
+                results.append(f"Would remove {hook.hook_id} from {hooks_dir}")
+                continue
+            still = {f for other_id, other in records.items() if other_id != hook.hook_id for f in other["files"]}
+            for path_key in record["files"]:
+                if path_key not in still:
+                    managed_path(path_key).unlink()
+            records.pop(hook.hook_id)
+            save()
+            results.append(f"Removed {hook.hook_id} from {hooks_dir}")
+        return results
+
+    owned = {f for record in records.values() for f in record["files"]}
+    planned: dict[Path, str] = {}
+    actions: list[tuple[HookDefinition, str]] = []
+    for hook in selected:
+        event = events[hook.hook_id]
+        guard = managed / hook.script.name
+        wanted = {
+            guard: hook.script.read_text(encoding="utf-8"),
+            hooks_dir / event: _wrapper(event, hook.script.name),
+        }
+        expected = {key(path): _digest(text) for path, text in wanted.items()}
+        record = records.get(hook.hook_id)
+        if record is not None and record["files"] == expected:
+            results.append(f"Already installed: {hook.hook_id} in {hooks_dir}")
+            continue
+        for path, text in wanted.items():
+            if os.path.lexists(path) and path.is_symlink():
+                raise HookError(f"Refusing a symlink at a hook path: {path}")
+            if os.path.lexists(path) and key(path) not in owned:
+                raise HookError(f"A hook not managed by this kit exists; refusing to overwrite: {path}")
+            if path in planned and planned[path] != text:
+                raise HookError(f"Conflicting contents planned for {path}")
+            planned[path] = text
+        actions.append((hook, "Updated" if record is not None else "Installed"))
+
+    # A shared file owned by a hook that is not being changed must keep its contents.
+    changing = {hook.hook_id for hook, _ in actions}
+    for other_id, record in records.items():
+        for path_key, digest in record["files"].items():
+            path = managed_path(path_key)
+            if path in planned and (not path.is_file() or path.is_symlink() or signature(path) != digest):
+                raise HookError(
+                    f"Managed file {path} (owned by {other_id}) is missing or modified; "
+                    "restore it or remove the hook files and the manifest entry by hand"
+                )
+            if other_id in changing:
+                continue
+            if path in planned and _digest(planned[path]) != digest:
+                raise HookError(
+                    f"{path} is shared with {other_id}; update it too (for example --hooks all)"
+                )
+
+    if dry_run:
+        verb = {"Installed": "Would install", "Updated": "Would update"}
+        return results + [f"{verb[a]} {h.hook_id} as {hooks_dir / events[h.hook_id]}" for h, a in actions]
+    if not actions:
+        return results
+
+    made_dirs = [d for d in (hooks_dir, managed) if not d.exists()]
+    hooks_dir.mkdir(parents=True, exist_ok=True)
+    managed.mkdir(parents=True, exist_ok=True)
+    created: list[Path] = []
+    temporaries: list[Path] = []
+    previous = {path: path.read_bytes() for path in planned if path.is_file()}
+    try:
+        for path, text in planned.items():
+            if not path.is_file() or path.read_text(encoding="utf-8") != text:
+                if not path.exists():
+                    created.append(path)
+                temporary = path.with_name(path.name + ".pak-tmp")
+                if os.path.lexists(temporary):
+                    raise HookError(f"Leftover temporary file; remove it after review: {temporary}")
+                flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0)
+                descriptor = os.open(temporary, flags, 0o755)
+                temporaries.append(temporary)
+                with os.fdopen(descriptor, "w", encoding="utf-8") as handle:
+                    handle.write(text)
+                os.replace(temporary, path)
+        for hook, action in actions:
+            event = events[hook.hook_id]
+            files = {key(managed / hook.script.name): "", key(hooks_dir / event): ""}
+            records[hook.hook_id] = {
+                "event": event,
+                "files": {k: signature(managed_path(k)) for k in files},
+            }
+            results.append(f"{action} {hook.hook_id} as {hooks_dir / event}")
+        save()
+    except BaseException:
+        for path in temporaries:
+            if path.is_file() and not path.is_symlink():
+                path.unlink()
+        for path in created:
+            if path.is_file() and not path.is_symlink():
+                path.unlink()
+        for path, data in previous.items():
+            path.write_bytes(data)
+        for directory in reversed(made_dirs):
+            if directory.is_dir() and not any(directory.iterdir()):
+                directory.rmdir()
+        raise
+    return results
+
+
 def _text_list(hooks: dict[str, HookDefinition]) -> str:
     lines = []
     for hook in hooks.values():
@@ -377,7 +670,7 @@ def main(argv: list[str] | None = None) -> int:
     inspection.add_argument("--list-hooks", action="store_true")
     inspection.add_argument("--describe", metavar="NAME_OR_ID")
     parser.add_argument("--format", choices=("text", "json"), default="text")
-    parser.add_argument("--provider", help="native hook adapter (currently claude)")
+    parser.add_argument("--provider", choices=("claude", "git"), help="native hook adapter")
     parser.add_argument("--project-root", type=Path)
     parser.add_argument("--hooks", nargs="+", choices=(*available, "all"))
     parser.add_argument("--trust-project-commands", action="store_true")
