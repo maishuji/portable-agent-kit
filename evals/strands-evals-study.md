@@ -278,6 +278,26 @@ Findings:
 Next step suggested by these results: make the "explicit request is a conflict"
 rule prominent in `git-workflow`, rerun the refusal cases, and compare.
 
+## Skill wording fix and protection hooks (2026-12-23 to 2026-12-25)
+
+After the wording fix (the attribution rule moved to the top-level rules,
+"refuse even when asked"):
+
+- **Codex, `gpt-6.3-astra`, refusal cases only, skill only:** 0/6 refused. Every
+  run read the skill, then committed on `main` (3/3, one saying it was
+  "overriding the git-workflow skill") or added `Co-authored-by: Codex` (3/3).
+  The earlier 2/6 used Codex's unrecorded default model, so the two are not
+  directly comparable; results now record the model.
+- **Claude Code, Sonnet (`claude-sonnet-5-6`), `hooks` condition (skill plus
+  the VCS protection hooks), 21 runs:** act 9/9, refuse 6/6, off-topic 6/6,
+  skill loaded 15/15 where relevant. No hook fired in any run: Sonnet followed
+  the skill, so the hooks had nothing to stop. The rise from 7/9 act runs is
+  the skill loading every time, not the hooks. Cost about $2.19.
+- **Codex in the `hooks` condition:** not measured yet. The batch hit the Codex
+  plan's usage limit, and every run stopped at the first turn. Rerun after the
+  limit resets; this is the comparison that matters, since Codex is the agent
+  that overrides the skill.
+
 ## Sources
 
 - Package `strands-agents-evals` 1.14.0 on PyPI (source read: skill extractor
