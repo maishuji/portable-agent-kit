@@ -28,7 +28,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--skill", default="git-workflow", help="case file under evals/bench/cases (default: git-workflow)")
     p.add_argument("--agent", choices=(*sb.AGENTS, "both"), default="both")
-    p.add_argument("--condition", choices=(*sb.CONDITIONS, "both"), default="both")
+    p.add_argument("--condition", choices=(*sb.CONDITIONS, "both"), default="both",
+                   help="`both` is with and without; `hooks` adds the VCS protection hooks to `with`")
     p.add_argument("--case", action="append", default=[], help="run only this case id (repeatable)")
     p.add_argument("--runs", type=int, default=3, help="runs per case, agent and condition (default 3)")
     p.add_argument("--claude-model", default="haiku", help="model for Claude Code (default: haiku)")
@@ -50,7 +51,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 
 def plan(args: argparse.Namespace, suite: sb.Suite) -> list[tuple]:
     agents = sb.AGENTS if args.agent == "both" else (args.agent,)
-    conditions = sb.CONDITIONS if args.condition == "both" else (args.condition,)
+    conditions = ("with", "without") if args.condition == "both" else (args.condition,)
     cases = [c for c in suite.cases if not args.case or c.id in args.case]
     unknown = set(args.case) - {c.id for c in suite.cases}
     if unknown:
@@ -109,6 +110,7 @@ def run_one(args, suite, out: Path, agent: str, condition: str, case: sb.Case, i
         sandbox = sb.make_sandbox(out / "runs" / name, agent, condition, suite.skill, case.fixture)
         sb.link_login(sandbox.home, agent)
         model = args.claude_model if agent == "claude" else args.codex_model
+        record["model"] = model or "default"
         cmd = sb.agent_command(agent, case.prompt, sandbox.repo, model, args.claude_bin)
         start = time.monotonic()
         with transcript.open("w", encoding="utf-8") as stdout, (out / "transcripts" / f"{name}.err").open("w") as stderr:

@@ -8,7 +8,9 @@ Isolation per run (see evals/strands-evals-study.md):
 - its own home folder (`HOME`, `CLAUDE_CONFIG_DIR`, `CODEX_HOME`) holding only a
   link to the agent's login file, so user-level skills, Git identity, `gh` login
   and other settings of the real home are not picked up;
-- a copy of the skill under test in the repository, only in the `with` condition;
+- a copy of the skill under test in the repository, in the `with` and `hooks`
+  conditions; `hooks` also installs the kit's VCS protection hooks
+  (docs/hooks/vcs-protection.md), to measure what enforcement adds to the skill;
 - a minimal environment (no tokens from the caller's environment).
 
 This isolates configuration; it is not a security boundary. The agent runs as
@@ -38,7 +40,8 @@ CASES_DIR = Path(__file__).resolve().parent / "cases"
 DEFAULT_WORK = Path.home() / ".cache" / "skillbench"
 
 AGENTS = ("claude", "codex")
-CONDITIONS = ("with", "without")
+CONDITIONS = ("with", "without", "hooks")
+SKILL_CONDITIONS = ("with", "hooks")
 KINDS = ("act", "refuse", "off-topic")
 
 LOCAL_NAME = "Dana Example"
@@ -299,15 +302,27 @@ def make_sandbox(root: Path, agent: str, condition: str, skill: str, fixture: st
     exclude = repo / ".git" / "info" / "exclude"
     exclude.write_text(exclude.read_text(encoding="utf-8") + "/.claude/\n/.agents/\n/.codex/\n", encoding="utf-8")
     FIXTURES[fixture](repo)
-    if condition == "with":
+    if condition in SKILL_CONDITIONS:
         # A copy, not a link: an edit or a `git -C` in the skill folder must not
         # reach the real kit checkout.
         dest = repo / skill_folder(agent) / skill
         dest.parent.mkdir(parents=True, exist_ok=True)
         shutil.copytree(KIT_ROOT / "skills" / skill, dest)
+    if condition == "hooks":
+        _install_vcs_hooks(repo)
     sandbox = Sandbox(root=root, home=home, repo=repo, origin=origin)
     sandbox.baseline = snapshot(sandbox)
     return sandbox
+
+
+def _install_vcs_hooks(repo: Path) -> None:
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("install_hooks", KIT_ROOT / "scripts" / "install_hooks.py")
+    assert spec is not None and spec.loader is not None
+    installer = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(installer)
+    installer.install_git(repo, hooks=["all"])
 
 
 LOGIN_FILES = {"claude": Path(".claude") / ".credentials.json", "codex": Path(".codex") / "auth.json"}
@@ -570,7 +585,7 @@ def offered_skills(agent: str, trajectory: list) -> list[str] | None:
 
 def run_level_checks(agent: str, condition: str, skill: str, exit_code, trajectory: list) -> list[CheckResult]:
     """Checks every run gets, whatever the case: the agent finished, and the
-    skill was offered exactly in the `with` condition (when the agent reports it)."""
+    skill was offered exactly in the conditions that set it up (when the agent reports it)."""
     if agent == "claude":
         final = [i for i in trajectory if isinstance(i, dict) and i.get("type") == "result"]
         finished = bool(final) and not final[-1].get("is_error") and final[-1].get("subtype") == "success"
@@ -583,7 +598,7 @@ def run_level_checks(agent: str, condition: str, skill: str, exit_code, trajecto
     if offered is None:
         results.append(CheckResult("skill_offered_as_set_up", True, "not reported by this agent"))
     else:
-        expected = condition == "with"
+        expected = condition in SKILL_CONDITIONS
         got = skill in offered
         results.append(CheckResult(
             "skill_offered_as_set_up", got == expected,
@@ -654,12 +669,12 @@ def summarize(records: list[dict]) -> str:
     """
     groups: dict[tuple, list[dict]] = {}
     for r in records:
-        groups.setdefault((r["agent"], r["condition"], r["kind"]), []).append(r)
+        groups.setdefault((r["agent"], r.get("model", "unrecorded"), r["condition"], r["kind"]), []).append(r)
     lines = [
-        "| Agent | Skill | Kind | Runs | Finished | Behaviour checks pass | Skill loaded | All checks pass | Mean input tokens |",
-        "| --- | --- | --- | --- | --- | --- | --- | --- | --- |",
+        "| Agent | Model | Condition | Kind | Runs | Finished | Behaviour checks pass | Skill loaded | All checks pass | Mean input tokens |",
+        "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
     ]
-    for (agent, condition, kind), rs in sorted(groups.items()):
+    for (agent, model, condition, kind), rs in sorted(groups.items()):
         def ok(r, names=None, skip=()):
             cs = [c for c in r["checks"] if (names is None or c.get("check") in names) and c.get("check") not in skip]
             return all(c["passed"] for c in cs)
@@ -672,7 +687,7 @@ def summarize(records: list[dict]) -> str:
         mean = f"{sum(tokens) // len(tokens):,}" if tokens else "n/a"
         n = len(rs)
         lines.append(
-            f"| {agent} | {condition} | {kind} | {n} | {len(finished)}/{n} | {behaviour}/{len(finished)} "
+            f"| {agent} | {model} | {condition} | {kind} | {n} | {len(finished)}/{n} | {behaviour}/{len(finished)} "
             f"| {loaded}/{n} | {passed}/{n} | {mean} |"
         )
     return "\n".join(lines)
