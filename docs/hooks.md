@@ -24,6 +24,7 @@ The concise [generated hook catalog](generated/hooks-catalog.md) lists current f
 
 - [Lint hook](hooks/lint.md)
 - [Unit-test hook](hooks/unit-tests.md)
+- [VCS protection hooks](hooks/vcs-protection.md) (protected branches and no AI attribution)
 
 ## Deterministic-first policy
 
@@ -41,7 +42,12 @@ python3 scripts/install_hooks.py --describe project-lint
 
 ## Installation
 
-Only the Claude project adapter is currently supported. It translates the canonical `agent:agent_stop` trigger to a project-scoped `Stop` command hook. Failures are reported as advisory output rather than treated as an authoritative blocking gate.
+Two providers are supported:
+
+- `claude` installs the agent hooks (lint, unit tests) as project settings entries.
+- `git` installs the VCS protection hooks as native Git hooks of one repository; see the [VCS protection guide](hooks/vcs-protection.md).
+
+The Claude project adapter translates the canonical `agent:agent_stop` trigger to a project-scoped `Stop` command hook. Failures are reported as advisory output rather than treated as an authoritative blocking gate.
 
 Preview selected hooks in a trusted target project:
 
@@ -73,11 +79,13 @@ python3 scripts/install_hooks.py \
   --uninstall
 ```
 
-`--hooks all` always means all definitions currently discovered from the canonical directory; installer choices are not maintained as a separate hard-coded list.
+`--hooks all` means every discovered definition that the chosen provider supports; installer choices are not maintained as a separate hard-coded list.
 
 ## Ownership and security
 
-The installer copies required scripts to `.claude/hooks/portable-agent-kit/`, records hashes and native entries in a project-local manifest, and preserves unrelated settings. Repeated installation is a no-op. Modified managed files, modified native entries, unmanaged path conflicts, unsafe paths, and unsupported providers are refused instead of overwritten.
+For `git`, the installer copies the guard to `<git-common-dir>/portable-agent-kit/`, records hashes in `hooks-manifest.json` there, and writes one small wrapper per Git event in the repository's hooks directory. It refuses Git older than 2.28, a `core.hooksPath` outside the Git directory or relative, a configured hook manager, symlinks, and an existing hook it does not manage, and rolls back a failed install. Nothing is written to the working tree.
+
+For `claude`, the installer copies required scripts to `.claude/hooks/portable-agent-kit/`, records hashes and native entries in a project-local manifest, and preserves unrelated settings. Repeated installation is a no-op. Modified managed files, modified native entries, unmanaged path conflicts, unsafe paths, and unsupported providers are refused instead of overwritten.
 
 Installed hooks capture the interpreter used during installation. Reinstall them if that interpreter moves. The current Claude command projection uses POSIX shell syntax; Windows shell support is not provided. Provider compatibility is recorded in canonical metadata, and an unverified provider version must not be read as a compatibility guarantee.
 

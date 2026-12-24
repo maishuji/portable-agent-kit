@@ -9,6 +9,7 @@ and this project follows [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Added VCS protection hooks (`scripts/install_hooks.py --provider git`): local Git hooks that refuse commits and other updates on `main`, `dev` and `master` (except a new repository's first commit and `git pull --ff-only`) and commits crediting an AI, also under `--no-verify`. See `docs/hooks/vcs-protection.md`.
 - Made `scripts/install_skills.py` accept `--destination` more than once, so one command installs into both `.agents/skills/` and `.claude/skills/`, and recorded the tested findings that Claude Code (including inside Zed) reads only `.claude/skills/` and Codex reads `.agents/skills/` and `.codex/skills/` but not `.claude/skills/`. Documented the recommended layout: one link per skill in each client's folder, at project and user level.
 - Added a release changelog gate: `release-management` ships `scripts/check_changelog.py`, which requires a dated, non-empty version section, an empty `Unreleased` and a comparison link, and prints that section as the hosted release notes; a tag and release CI job runs the same check.
 - Added a Claude Code usage warning: a status line showing five-hour and weekly subscription usage with a warning from 80%, and a `UserPromptSubmit` hook that tells the agent once per session, level (80%, 95%) and window, safe for parallel sessions.
@@ -21,6 +22,7 @@ and this project follows [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- Made `--hooks all` select only the hooks the chosen provider supports, and made `git-workflow` protect legacy `master` and point to the hooks.
 - Made `git-workflow` refuse AI or tool attribution outright, even when the user, a repository rule, a template or a hook asks for it: the agent refuses explicitly; when the user asked, it makes no commit or PR in that turn and offers to proceed without the line; a repository rule or template that asks for it is ignored with a note; a hook that adds it is checked before the first commit, and a commit that still carries it is never pushed. A real person's `Co-authored-by`, explicitly requested, stays allowed. The rule was added to the top-level rules and non-goals, and the commit-message step now defers to it, after a benchmark showed Codex treating the old "raise it and ask" wording as permission to comply.
 - Made `git-workflow` delete a feature branch locally and on the remote without asking once its pull request is verified as merged and both tips equal the merged head, backed by a narrow standing exception in the shared external-write policy.
 - Made the changelog version section release-blocking in `release-management`, added a short standard release path, and required publishing with the changelog section as notes, read from the changelog at the tag, and an already pushed annotated tag (checked separately; `--verify-tag` stops the host from creating one) instead of generated notes or a host-created tag.

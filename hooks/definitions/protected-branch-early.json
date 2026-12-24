@@ -1,0 +1,37 @@
+{
+  "version": 2,
+  "hooks": [
+    {
+      "name": "protected-branch-early",
+      "id": "vcs-protected-branch-early",
+      "description": "Refuse a commit on main, dev or master before the message editor opens",
+      "scope": "repository",
+      "trigger": {
+        "family": "vcs",
+        "event": "pre-commit"
+      },
+      "action": {
+        "type": "command",
+        "script": "../scripts/vcs_guard.py"
+      },
+      "failure_policy": "block",
+      "timeout_seconds": 60,
+      "execution": {
+        "engine": "script",
+        "ai_policy": "forbidden",
+        "network": "forbidden",
+        "mutation": "none"
+      },
+      "documentation": {
+        "guide": "docs/hooks/vcs-protection.md"
+      },
+      "adapters": {
+        "git": {
+          "status": "supported",
+          "event": "pre-commit",
+          "minimum_version": "2.28"
+        }
+      }
+    }
+  ]
+}

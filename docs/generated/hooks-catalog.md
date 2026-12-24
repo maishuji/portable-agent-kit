@@ -7,6 +7,10 @@ This table is generated from the canonical files in `hooks/definitions/`. See
 | Name | Canonical ID | Trigger | Failure | AI | Network | Mutation | Adapters | Guide |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `lint` | `project-lint` | `agent:agent_stop` | `report` | `forbidden` | `forbidden` | `none` | claude (supported: Stop) | [lint](../hooks/lint.md) |
+| `no-ai-attribution` | `vcs-no-ai-attribution` | `vcs:commit-msg` | `block` | `forbidden` | `forbidden` | `none` | git (supported: commit-msg) | [vcs-protection](../hooks/vcs-protection.md) |
+| `protected-branch-early` | `vcs-protected-branch-early` | `vcs:pre-commit` | `block` | `forbidden` | `forbidden` | `none` | git (supported: pre-commit) | [vcs-protection](../hooks/vcs-protection.md) |
+| `protected-branch-guard` | `vcs-protected-branch-guard` | `vcs:reference-transaction` | `block` | `forbidden` | `forbidden` | `none` | git (supported: reference-transaction) | [vcs-protection](../hooks/vcs-protection.md) |
+| `push-guard` | `vcs-push-guard` | `vcs:pre-push` | `block` | `forbidden` | `forbidden` | `none` | git (supported: pre-push) | [vcs-protection](../hooks/vcs-protection.md) |
 | `unit-tests` | `project-unit-tests` | `agent:agent_stop` | `report` | `forbidden` | `forbidden` | `none` | claude (supported: Stop) | [unit-tests](../hooks/unit-tests.md) |
 
 Generated facts are intentionally concise. Each linked guide explains behavior,

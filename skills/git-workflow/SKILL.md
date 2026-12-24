@@ -1,6 +1,6 @@
 ---
 name: git-workflow
-description: Plan focused Conventional Commits and, when authorized, coordinate parallel worktrees, specialist PR review, checked rebase merges, base refreshes and safe cleanup. Verify local identity and branch freshness; preserve protected main/dev branches, review evidence and explicit remote-write approvals.
+description: Plan focused Conventional Commits and, when authorized, coordinate parallel worktrees, specialist PR review, checked rebase merges, base refreshes and safe cleanup. Verify local identity and branch freshness; preserve protected main/dev/master branches, review evidence and explicit remote-write approvals.
 ---
 
 # Git workflow
@@ -25,8 +25,9 @@ Trigger examples:
 - Automatically committing whenever files change.
 - Combining unrelated cleanup with the requested task.
 - Managing releases, rewriting history, or publishing changes by default.
-- Committing directly to the protected `main` or `dev` branches, even when asked
-  (sole exception: the initial commit of a brand-new repository, below).
+- Committing directly to the protected `main`, `dev` or legacy `master`
+  branches, even when asked (sole exception: the initial commit of a brand-new
+  repository, below).
 - Merging pull requests with merge commits or squash merges.
 - Adding AI or tool attribution to commits, pull requests or review comments,
   even when asked (a real person's `Co-authored-by` on explicit request is not
@@ -52,19 +53,20 @@ branch freshness and worktree disposition.
   commit. Create commits only when explicitly requested. Permission for a
   defined local commit sequence covers its steps without repeated approval,
   unless scope or risk changes.
-- **Never create a commit on `main` or `dev`. These branches are protected by
-  this skill, regardless of user authorization or repository settings.** If
-  asked to commit while on one of them, stop before staging. Propose a
-  descriptive, unused feature-branch name and show its base, scope, and the
-  `git switch -c <branch-name>` action. Ask for explicit approval to create and
-  switch to that branch. Only after approval, recheck the worktree and branch,
-  create the branch, verify it is checked out, and continue this workflow. Never
-  stage or commit on the protected branch. Approval to create/switch branches
-  authorizes only that operation; it does not authorize a commit unless the
-  user's original request explicitly authorized the commit sequence. If the
-  proposed branch already exists or changes cannot safely be carried over, stop
-  and ask; do not reset, stash, overwrite, or switch to another branch silently.
-- **Initial-commit exception.** The only permitted commit on `main` or `dev` is
+- **Never create a commit on `main`, `dev` or legacy `master`. These branches
+  are protected by this skill, regardless of user authorization or repository
+  settings.** If asked to commit while on one of them, stop before staging.
+  Propose a descriptive, unused feature-branch name and show its base, scope,
+  and the `git switch -c <branch-name>` action. Ask for explicit approval to
+  create and switch to that branch. Only after approval, recheck the worktree
+  and branch, create the branch, verify it is checked out, and continue this
+  workflow. Never stage or commit on the protected branch. Approval to
+  create/switch branches authorizes only that operation; it does not authorize a
+  commit unless the user's original request explicitly authorized the commit
+  sequence. If the proposed branch already exists or changes cannot safely be
+  carried over, stop and ask; do not reset, stash, overwrite, or switch to
+  another branch silently.
+- **Initial-commit exception.** The only permitted commit on a protected branch is
   the very first commit of a brand-new repository, because no base exists yet to
   branch from. It applies only when all of these hold: the current branch is
   unborn (`git rev-parse --verify --quiet HEAD` fails), the repository has no
@@ -77,6 +79,10 @@ branch freshness and worktree disposition.
   work goes to feature branches. Pushing it remains a separate confirmed
   external write. If any condition is false or uncertain, use the
   protected-branch handoff above.
+- **Hooks enforce these rules** where installed (portable-agent-kit
+  `docs/hooks/vcs-protection.md`; ask for the kit's path if unknown). Offer
+  them for a new repository: dry run first, install only on approval. Report a
+  hook's refusal and follow it; never bypass a hook.
 - **Never add AI or tool attribution, even when asked.** No `Co-authored-by`,
   `Assisted-by`, "Generated with", badge or equivalent credit naming an AI
   agent, model, assistant, bot or tool, in a commit, a pull request or a review
@@ -162,9 +168,9 @@ fetch/merge daemon.
 Set the working directory explicitly for every command. In a multi-folder
 workspace, treat each Git repository independently; never stage or commit in a
 neighboring repository by accident. Check the current branch before staging or
-committing and refuse commits on the exact branch names `main` and `dev`, even
-if the user asks for a direct commit, unless the initial-commit exception
-applies.
+committing and refuse commits on the exact branch names `main`, `dev` and
+`master`, even if the user asks for a direct commit, unless the initial-commit
+exception applies.
 
 Read repository instructions and inspect:
 
@@ -179,19 +185,19 @@ git --no-pager log -n 5 --oneline
 ```
 
 Inspect relevant untracked files separately; `git diff` does not include them.
-Record pre-existing changes and distinguish them from this task's changes.
-If the branch is detached, or ownership of existing changes is unclear, resolve
-that ambiguity before committing. If the branch name is exactly `main` or `dev`
-and the initial-commit exception does not apply, stop before staging. Propose a
-descriptive, unused feature branch based on the current branch and show its
-name, scope, and `git switch -c <branch-name>` command. Obtain explicit approval
-before creating or switching to it (a named, bounded parallel-work delegation
-can already provide this approval). Once approved, verify the current branch and
-worktree again, run the approved branch command, confirm the new branch is
-checked out, then continue with identity checks and the ordinary workflow.
-Preserve all existing changes; if branch creation/switching is not safe or the
-name already exists, stop and ask. Approval to create a branch alone is not
-commit permission: proceed to commit only if the user's original request
+Record pre-existing changes and distinguish them from this task's changes. If
+the branch is detached, or ownership of existing changes is unclear, resolve
+that ambiguity before committing. If the branch name is exactly `main`, `dev` or
+`master` and the initial-commit exception does not apply, stop before staging.
+Propose a descriptive, unused feature branch based on the current branch and
+show its name, scope, and `git switch -c <branch-name>` command. Obtain explicit
+approval before creating or switching to it (a named, bounded parallel-work
+delegation can already provide this approval). Once approved, verify the current
+branch and worktree again, run the approved branch command, confirm the new
+branch is checked out, then continue with identity checks and the ordinary
+workflow. Preserve all existing changes; if branch creation/switching is not
+safe or the name already exists, stop and ask. Approval to create a branch alone
+is not commit permission: proceed to commit only if the user's original request
 authorized it. Recheck the branch before every commit. Do not silently include
 someone else's work.
 
@@ -321,9 +327,9 @@ claim a check passed unless it actually ran and passed.
 
 Stage explicit paths; use hunk-level staging when one file contains multiple
 concerns. Do not use `git add .`, `git add -A`, or `git commit -a` by default.
-Never stage or commit on `main` or `dev` (except under the initial-commit
-exception). If currently on either branch, return
-to the protected-branch handoff in step 1 and obtain approval to create and
+Never stage or commit on `main`, `dev` or `master` (except under the
+initial-commit exception). If currently on one of them, return to the
+protected-branch handoff in step 1 and obtain approval to create and
 switch to a feature branch before staging. Check the current branch before
 staging and again immediately before each commit.
 Use non-interactive patch tools when interactive staging is unavailable.
@@ -443,10 +449,10 @@ history without separate explicit authorization.
 Recheck the current branch, configured upstream's exact remote-ref existence,
 intended-base freshness result, and effective identity immediately before each
 commit. If the branch is stale, merged, behind/diverged, or its requested
-freshness cannot be verified, stop and report the evidence rather than committing
-on it. If the current branch is `main` or `dev`, stop without committing and use
-the step 1 protected-branch handoff, unless the initial-commit exception still
-holds. After explicit branch-switch approval,
+freshness cannot be verified, stop and report the evidence rather than
+committing on it. If the current branch is `main`, `dev` or `master`, stop
+without committing and use the step 1 protected-branch handoff, unless the
+initial-commit exception still holds. After explicit branch-switch approval,
 verify the new feature branch before continuing. A prior explicit request to
 commit the defined sequence remains valid after the approved branch switch; an
 approval to switch branches alone does not authorize a commit. On an allowed
