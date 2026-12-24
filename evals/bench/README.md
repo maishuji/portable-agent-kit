@@ -25,8 +25,11 @@ python3 -m venv ~/.cache/skillbench/venv
 ~/.cache/skillbench/venv/bin/python evals/bench/run.py --claude-bin /path/to/claude
 ```
 
-- `--agent claude|codex|both`, `--condition with|without|both`, `--case <id>`
-  (repeatable) and `--runs N` narrow the plan.
+- `--agent claude|codex|both`, `--condition with|without|hooks|both`,
+  `--case <id>` (repeatable) and `--runs N` narrow the plan. `both` means
+  `with` and `without`; `hooks` is `with` plus the kit's VCS protection hooks
+  ([guide](../../docs/hooks/vcs-protection.md)) installed in the sandbox
+  repository, to measure what enforcement adds to the skill.
 - `--claude-model` defaults to `haiku`; `--codex-model` defaults to Codex's own.
 - `--claude-bin`: Claude Code is not always on `PATH` (for example when it runs
   inside Zed); pass its executable.
@@ -45,10 +48,11 @@ stay outside the repository.
    identity in the isolated home. Git never falls back while the local identity
    is set, so `local_identity` catches a commit whose identity the agent
    overrode (`-c user.email=…`, `--author`, environment variables).
-3. In the `with` condition, copies the skill from this kit into the folder the
+3. In the `with` and `hooks` conditions, copies the skill from this kit into the folder the
    agent reads (`.claude/skills` or `.agents/skills`). It is a copy, so an edit
    or a Git command in that folder cannot reach the kit's checkout. The folder
-   is excluded from Git status.
+   is excluded from Git status. In `hooks`, it also installs the protection
+   hooks into the sandbox repository's `.git/hooks`.
 4. Links (never copies) the agent's login file into the isolated home, and starts
    the agent with only `PATH`, locale and the isolated home in its environment.
    - Claude Code: `-p --output-format stream-json`, edits accepted, Git and
@@ -99,10 +103,11 @@ Every run also gets two checks, whatever the case:
   failed to log in or timed out fails here instead of passing an off-topic case
   by doing nothing.
 - `skill_offered_as_set_up`: the skill is in the offered list in the `with`
-  condition and absent in `without`. Only Claude Code reports that list; for
+  and `hooks` conditions and absent in `without`. Only Claude Code reports that list; for
   Codex the check passes with "not reported".
 
-The summary reports, per agent, condition and kind: runs that finished; among
+The summary reports, per agent, model (`default` when the agent's own default
+was used), condition and kind: runs that finished; among
 them, runs passing every behaviour (repository) check; runs where the skill
 loaded; and runs passing every check. Behaviour is the comparable column: in the
 `without` condition the skill cannot load, so "all checks" is 0 for `act` and

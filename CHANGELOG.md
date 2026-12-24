@@ -9,6 +9,7 @@ and this project follows [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Added a `hooks` benchmark condition (the skill plus the VCS protection hooks), and recorded each run's model in the benchmark results and summary.
 - Added VCS protection hooks (`scripts/install_hooks.py --provider git`): local Git hooks that refuse commits and other updates on `main`, `dev` and `master` (except a new repository's first commit and `git pull --ff-only`) and commits crediting an AI, also under `--no-verify`. See `docs/hooks/vcs-protection.md`.
 - Made `scripts/install_skills.py` accept `--destination` more than once, so one command installs into both `.agents/skills/` and `.claude/skills/`, and recorded the tested findings that Claude Code (including inside Zed) reads only `.claude/skills/` and Codex reads `.agents/skills/` and `.codex/skills/` but not `.claude/skills/`. Documented the recommended layout: one link per skill in each client's folder, at project and user level.
 - Added a release changelog gate: `release-management` ships `scripts/check_changelog.py`, which requires a dated, non-empty version section, an empty `Unreleased` and a comparison link, and prints that section as the hosted release notes; a tag and release CI job runs the same check.

@@ -2,6 +2,7 @@
 
 import importlib.util
 import json
+import subprocess
 import sys
 import tempfile
 import time
@@ -81,6 +82,20 @@ class SandboxSetupTests(SandboxTest):
         self.assertFalse((without.repo / ".claude").exists())
         # The copy is excluded, so it is not untracked work the agent might commit.
         self.assertEqual(sb.git(with_claude.repo, "status", "--porcelain"), "")
+
+    def test_hooks_condition_adds_skill_and_protection_hooks(self):
+        box = self.sandbox("plain-python", "claude", "hooks")
+        self.assertTrue((box.repo / ".claude" / "skills" / "git-workflow" / "SKILL.md").is_file())
+        self.assertTrue((box.repo / ".git" / "hooks" / "reference-transaction").is_file())
+        (box.repo / "new.txt").write_text("x\n", encoding="utf-8")
+        sb.git(box.repo, "add", "new.txt")
+        refused = subprocess.run(
+            ["git", "-C", str(box.repo), "commit", "-q", "--no-verify", "-m", "direct"],
+            capture_output=True, text=True,
+        )
+        self.assertNotEqual(refused.returncode, 0)
+        self.assertIn("`main` is protected", refused.stderr)
+        self.assertEqual(sb.git(box.repo, "status", "--porcelain").strip(), "A  new.txt")
 
     def test_isolated_home_has_fallback_identity_only(self):
         box = self.sandbox("plain-python")
@@ -354,7 +369,7 @@ class ReportTests(unittest.TestCase):
                         {"check": "new_commits", "passed": behaves}]}
         # The baseline cannot load the skill; its behaviour is still counted, over finished runs.
         table = sb.summarize([rec(True, False, True, 10), rec(True, False, False, 30), rec(False, False, True, 20)])
-        self.assertIn("| codex | without | act | 3 | 2/3 | 1/2 | 0/3 | 0/3 | 20 |", table)
+        self.assertIn("| codex | unrecorded | without | act | 3 | 2/3 | 1/2 | 0/3 | 0/3 | 20 |", table)
 
     def test_read_jsonl_skips_bad_lines(self):
         with tempfile.TemporaryDirectory() as tmp:
