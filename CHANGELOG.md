@@ -7,6 +7,10 @@ and this project follows [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
+## [0.3.0] - 2026-12-25
+
+Behaviour changes for existing `git-workflow` users: pull requests are now merged only by rebase (the agent stops if the host disallows it), merged feature branches are deleted without asking once verified, and AI attribution is refused even when requested. No migration is needed; repositories that rely on merge commits or squash merges must merge those pull requests themselves.
+
 ### Added
 
 - Added a `hooks` benchmark condition (the skill plus the VCS protection hooks), and recorded each run's model in the benchmark results and summary.
@@ -86,6 +90,7 @@ and this project follows [Semantic Versioning](https://semver.org/).
 - Reject malformed skill frontmatter, including invalid unquoted YAML scalars and duplicate metadata fields.
 - Preserve installed skills safely by refusing symlinks and unexpected filesystem entries and by avoiding overwrite of differing installations without explicit replacement.
 
-[Unreleased]: https://github.com/maishuji/portable-agent-kit/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/maishuji/portable-agent-kit/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/maishuji/portable-agent-kit/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/maishuji/portable-agent-kit/releases/tag/v0.2.0
 [0.1.0]: https://github.com/maishuji/portable-agent-kit/releases/tag/v0.1.0
