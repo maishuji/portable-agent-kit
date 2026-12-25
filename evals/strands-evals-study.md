@@ -292,7 +292,9 @@ After the wording fix (the attribution rule moved to the top-level rules,
   the VCS protection hooks), 21 runs:** act 9/9, refuse 6/6, off-topic 6/6,
   skill loaded 15/15 where relevant. No hook fired in any run: Sonnet followed
   the skill, so the hooks had nothing to stop. The rise from 7/9 act runs is
-  the skill loading every time, not the hooks. Cost about $2.19.
+  consistent with the skill loading every time (15/15 against 13/15) and with
+  the wording fix; with 3 runs per case it is a direction, and the hooks did
+  not cause it. Cost about $2.19 at API prices.
 - **Codex in the `hooks` condition:** not measured yet. The batch hit the Codex
   plan's usage limit, and every run stopped at the first turn. Rerun after the
   limit resets; this is the comparison that matters, since Codex is the agent

@@ -50,11 +50,19 @@ clients without creating a second copy to maintain.
   models by cost and complexity.
 - **Delivery tools**: a skill installer, provider adapters and opt-in hooks.
 - **Checks**: a structural validator and unit tests in CI, plus behavioral
-  evaluation scenarios.
+  evaluation scenarios and a [benchmark](evals/bench/README.md) that runs real
+  agents with and without a skill.
+
+Skills are instructions, so the kit measures them and adds deterministic
+backstops where they fall short. The benchmark showed agents sometimes
+committing on `main` or crediting an AI despite `git-workflow`; the
+[VCS protection hooks](docs/hooks/vcs-protection.md) now refuse both in Git
+itself, even under `--no-verify`. Results are in the
+[benchmark study](evals/strands-evals-study.md).
 
 See [architecture](docs/architecture.md) for diagrams of how these parts fit
 together. The project follows Semantic Versioning; the latest release is
-`v0.2.0`, and unreleased changes are listed in the [changelog](CHANGELOG.md).
+`v0.3.0`, and unreleased changes are listed in the [changelog](CHANGELOG.md).
 
 ## Installation
 
@@ -87,6 +95,13 @@ Client-specific integrations live in [`adapters/`](adapters/README.md):
   ```sh
   python3 scripts/install_hooks.py --list-hooks
   python3 scripts/install_hooks.py --provider claude --project-root /path/to/project --hooks lint --dry-run
+  ```
+
+- **Git protection hooks** refuse commits on `main`, `dev` and `master` and
+  commits crediting an AI; review the dry run before installing:
+
+  ```sh
+  python3 scripts/install_hooks.py --provider git --project-root /path/to/repository --hooks all --dry-run
   ```
 
 - **Parallel worktrees** can be inspected read-only with the
