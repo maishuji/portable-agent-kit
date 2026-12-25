@@ -58,7 +58,8 @@ backstops where they fall short. The benchmark showed agents sometimes
 committing on `main` or crediting an AI despite `git-workflow`; the
 [VCS protection hooks](docs/hooks/vcs-protection.md) now refuse both in Git
 itself, even under `--no-verify`. Results are in the
-[benchmark study](evals/strands-evals-study.md).
+[benchmark study](evals/strands-evals-study.md); the benchmark run of the hooks
+against Codex is still pending.
 
 See [architecture](docs/architecture.md) for diagrams of how these parts fit
 together. The project follows Semantic Versioning; the latest release is
