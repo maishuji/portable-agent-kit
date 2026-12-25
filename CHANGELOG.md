@@ -9,10 +9,14 @@ and this project follows [Semantic Versioning](https://semver.org/).
 
 ## [0.3.0] - 2026-12-25
 
-Behaviour changes for existing `git-workflow` users: pull requests are now merged only by rebase (the agent stops if the host disallows it), merged feature branches are deleted without asking once verified, and AI attribution is refused even when requested. No migration is needed; repositories that rely on merge commits or squash merges must merge those pull requests themselves.
+Behaviour changes for existing `git-workflow` users: pull requests are now merged only by rebase (the agent stops if the host disallows it), merged feature branches are deleted without asking once verified (locally and on the remote), AI attribution is refused even when requested, and legacy `master` is protected like `main` and `dev`. No migration is needed; repositories that rely on merge commits or squash merges must merge those pull requests themselves.
 
 ### Added
 
+- Added a skill benchmark runner (`evals/bench/`) that runs Claude Code or Codex on a skill's scenarios in throwaway repositories, with and without the skill, and grades the results with checks that need no model calls. See `evals/strands-evals-study.md` for the results.
+- Added an opt-in `spec-to-delivery` skill that carries an approved feature spec through scoped work and independent review.
+- Added a read-only worktree inventory (`scripts/worktree_inventory.py`, `docs/worktree-inventory.md`) that reports linked worktrees, branches and bounded status before and after parallel work.
+- Added an architecture overview with diagrams (`docs/architecture.md`) and a documentation index (`docs/README.md`).
 - Added a `hooks` benchmark condition (the skill plus the VCS protection hooks), and recorded each run's model in the benchmark results and summary.
 - Added VCS protection hooks (`scripts/install_hooks.py --provider git`): local Git hooks that refuse commits and other updates on `main`, `dev` and `master` (except a new repository's first commit and `git pull --ff-only`) and commits crediting an AI, also under `--no-verify`. See `docs/hooks/vcs-protection.md`.
 - Made `scripts/install_skills.py` accept `--destination` more than once, so one command installs into both `.agents/skills/` and `.claude/skills/`, and recorded the tested findings that Claude Code (including inside Zed) reads only `.claude/skills/` and Codex reads `.agents/skills/` and `.codex/skills/` but not `.claude/skills/`. Documented the recommended layout: one link per skill in each client's folder, at project and user level.
